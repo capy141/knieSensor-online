@@ -1,0 +1,1890 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Knie Sensor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: Messgerät-Oberfläche. Links Sensoren + Patient, rechts der aktive Test mit Goniometer. Auf dem Handy untereinander. */
+:root{
+  --bg:#EDF1F0; --surface:#FFFFFF; --surface-2:#F4F7F6; --line:#D2DBD9; --ink:#14221F; --ink-2:#4A5C58; --muted:#768783;
+  --thigh:#0D7A84; --shank:#4C52C2; --accent:#0D7A84; --on-accent:#FFFFFF;
+  --ok:#2C8650; --warn:#A86F0C; --crit:#B93C29; --ok-bg:#E2F1E7; --warn-bg:#FAEED5; --crit-bg:#F7E0DB;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1615; --surface:#15201E; --surface-2:#1B2826; --line:#2B3A37; --ink:#E3ECE9; --ink-2:#A6B6B2; --muted:#7B8C88;
+  --thigh:#3BB3BD; --shank:#8D91F1; --accent:#3BB3BD; --on-accent:#05201F;
+  --ok:#5BC182; --warn:#E2A83A; --crit:#EE7964; --ok-bg:#173224; --warn-bg:#382B11; --crit-bg:#3C1C16; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1615; --surface:#15201E; --surface-2:#1B2826; --line:#2B3A37; --ink:#E3ECE9; --ink-2:#A6B6B2; --muted:#7B8C88;
+  --thigh:#3BB3BD; --shank:#8D91F1; --accent:#3BB3BD; --on-accent:#05201F;
+  --ok:#5BC182; --warn:#E2A83A; --crit:#EE7964; --ok-bg:#173224; --warn-bg:#382B11; --crit-bg:#3C1C16; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.label{font-family:var(--f-display);font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+.wrap{max-width:1160px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.brand h1{font-size:30px;font-weight:700;line-height:1.1}
+.brand p{margin:2px 0 0;color:var(--ink-2);font-size:14px}
+.switch{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none;padding:6px 0}
+.switch input{appearance:none;width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--surface);transition:transform .2s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(18px)}
+
+.banner{background:var(--warn-bg);color:var(--ink);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);border-radius:var(--r);padding:12px 14px;font-size:14px}
+.banner strong{color:var(--warn)}
+
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel h2{font-size:19px;font-weight:600}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+
+.btn{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:500;line-height:1.3;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--ink-2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--crit)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn.link{background:none;border:none;padding:2px 0;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:none;background:none;border-radius:6px;padding:6px 14px;cursor:pointer;font-weight:500;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 18%,transparent)}
+
+/* Sensoren */
+.sensor{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.sensor:first-of-type{border-top:none;padding-top:0}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--c);background:transparent}
+.sensor.on .dot{background:var(--c)}
+.sensor .name{font-weight:600}
+.sensor .meta{grid-column:2/4;font-size:13px;color:var(--ink-2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.crit{background:var(--crit-bg);color:var(--crit)}
+.chip.mute{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:500;color:var(--ink-2)}
+details ol{margin:8px 0 0;padding-left:20px;color:var(--ink-2);font-size:14px;display:flex;flex-direction:column;gap:4px}
+
+/* Patient */
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--surface-2);border-radius:8px;padding:8px 10px;width:100%}
+.field textarea{resize:vertical;line-height:1.45}
+.newpat{display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border-radius:8px;padding:12px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+@media (max-width:520px){.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{text-align:left;padding:8px 10px}}
+.tabs button{border:none;background:none;padding:10px 14px;font-family:var(--f-display);font-weight:600;font-size:16px;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.sidebar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+
+/* Goniometer */
+.gonio{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:center}
+@media (max-width:620px){.gonio{grid-template-columns:minmax(0,1fr)}}
+.gonio svg{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
+.readout{display:flex;flex-direction:column;gap:10px}
+.big{font-family:var(--f-mono);font-size:64px;font-weight:500;line-height:1;letter-spacing:-.02em}
+.big small{font-size:28px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface-2);border-radius:8px;padding:8px 10px}
+.stat .v{font-family:var(--f-mono);font-size:22px;font-variant-numeric:tabular-nums}
+.steps{display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border-radius:8px;padding:12px 14px}
+.step{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start}
+.step .n{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--ink-2);display:grid;place-items:center;font-family:var(--f-mono);font-size:12px;color:var(--ink-2)}
+.step.done .n{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.step p{margin:0;font-size:14px;color:var(--ink-2)}
+.step p b{color:var(--ink);font-weight:600}
+.result{border:1.5px solid var(--accent);border-radius:var(--r);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.result .v{font-family:var(--f-mono);font-size:26px}
+.msg{font-size:14px;color:var(--crit)}
+
+/* Sprung */
+.chart{width:100%;height:190px;display:block;background:var(--surface-2);border-radius:8px}
+.attempts{display:flex;flex-direction:column;gap:6px}
+.view{display:flex;flex-direction:column;gap:14px}
+.hopnow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ybgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:620px){.ybgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.unitin{display:flex;align-items:center;gap:6px}
+.unitin input{text-align:right;font-family:var(--f-mono);min-width:0;flex:1}
+.note:empty{display:none}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.risk{border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px}
+.risk-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.risk-head h3{font-size:17px}
+.risk-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding-top:10px;border-top:1px solid var(--line)}
+.risk-item .t{font-weight:600}
+.risk-item .val{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:14px;color:var(--ink-2)}
+.risk-item .src{grid-column:1/3;font-size:13px;color:var(--muted)}
+.risk-item .chip{grid-row:1/3;grid-column:2;align-self:center}
+.vstage{position:relative;display:flex;flex-direction:column;gap:8px;align-items:center}
+.vstage video#vPreview{width:100%;max-height:60vh;border-radius:8px;background:#000;object-fit:contain}
+#vFrame{touch-action:none;border-radius:8px;background:#000;cursor:crosshair;max-width:100%}
+.lands{display:flex;flex-direction:column;gap:6px}
+.land{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;background:var(--surface-2);border-radius:8px}
+.land.active{outline:2px solid var(--accent)}
+.kgroup{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.kgroup h3{font-size:16px}
+.kres{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.attempt{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;background:var(--surface-2);border-radius:8px}
+
+/* Reha-Plan */
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+.chk input{margin:2px 0 0;width:18px;height:18px;flex:none;accent-color:var(--accent)}
+.crit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-top:1px solid var(--line);align-items:center}
+.crit .t{font-size:14px}
+.crit .sub{grid-column:1/2;font-size:13px;color:var(--muted)}
+.crit .chip{grid-row:1/3;grid-column:2}
+.rp-eff{margin:0;padding-left:18px;font-size:14px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+.rp-eff li.warn{color:var(--crit)}
+.rp-doc{background:var(--surface-2);border-radius:8px;padding:16px 18px;font-size:14px;line-height:1.5;margin-top:10px}
+.rp-doc h1{font-size:22px;margin:4px 0}
+.rp-doc h2{font-size:18px;margin:20px 0 6px}
+.rp-doc h3{font-size:15px;margin:16px 0 4px}
+.rp-doc p{margin:6px 0}
+.rp-doc ul,.rp-doc ol{margin:4px 0;padding-left:20px}
+.rp-doc li{margin:2px 0}
+.rp-doc table{margin:6px 0}
+.rp-doc td,.rp-doc th{padding:6px 8px;vertical-align:top}
+.rp-doc .rp-msg{border-left:3px solid var(--accent);padding:6px 12px;margin:10px 0;background:var(--surface)}
+.rp-doc .rp-meta,.rp-doc .rp-practice{color:var(--ink-2)}
+
+/* Ergebnisse */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+@media (max-width:520px){th,td{padding:8px 5px}th{font-size:11px;letter-spacing:.03em}td{font-size:13px}}
+th{text-align:left;font-family:var(--f-display);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num,th.num{text-align:right}
+td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body)}
+.inj{font-size:11px;color:var(--crit);font-family:var(--f-display);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-left:4px}
+.hist{display:flex;flex-direction:column}
+.hist .h{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+.note{font-size:13px;color:var(--muted)}
+.demo-flag{background:var(--warn-bg);color:var(--warn);font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px}
+
+#report{display:none}
+@media print{
+  body{background:#fff;color:#000;padding:0}
+  .wrap{display:none}
+  #report{display:block;font-family:var(--f-body);color:#000}
+  #report h1{font-size:22px}
+  #report table{min-width:0}
+  #report th,#report td{border-bottom:1px solid #bbb;color:#000}
+  #report .rp-doc{background:none;padding:0;margin:0;color:#000;font-size:12pt}
+  #report .rp-doc .rp-msg{background:none;border-left:3px solid #000}
+  #report .rp-doc .rp-meta,#report .rp-doc .rp-practice{color:#333}
+  #report .rp-doc h2,#report .rp-doc h3{break-after:avoid}
+  #report .rp-doc tr,#report .rp-doc li{break-inside:avoid}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Knie Sensor</h1>
+      <p>Funktionstests Knie mit zwei WitMotion-Sensoren</p>
+    </div>
+    <label class="switch" for="demoToggle"><input type="checkbox" id="demoToggle"> Demo-Modus</label>
+  </header>
+
+  <div class="banner" id="btBanner" hidden></div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" aria-labelledby="sensHead">
+        <div class="panel-head"><h2 id="sensHead">Sensoren</h2><button class="btn small" id="swapBtn" type="button">Tauschen</button></div>
+        <div id="sensorList"></div>
+        <details>
+          <summary>So legst du die Sensoren an</summary>
+          <ol>
+            <li>Beide Sensoren gleich ausrichten: Ladebuchse zeigt Richtung Fuß.</li>
+            <li>Flache Seite liegt seitlich außen am Bein an.</li>
+            <li>Oberschenkel: mittig auf der Linie Trochanter bis Kniegelenkspalt.</li>
+            <li>Unterschenkel: mittig auf der Linie Kniegelenkspalt bis Außenknöchel.</li>
+            <li>Mit Klettband fest fixieren, damit nichts verrutscht.</li>
+          </ol>
+        </details>
+        <button class="btn link" id="allDevBtn" type="button">Sensor taucht in der Liste nicht auf?</button>
+      </section>
+
+      <section class="panel" aria-labelledby="patHead">
+        <h2 id="patHead">Patient</h2>
+        <div class="field"><label class="label" for="patSelect">Aktiver Patient</label><select id="patSelect"></select></div>
+        <div class="two">
+            <div class="field"><label class="label" for="patSport">Sportart</label><select id="patSport" class="sportsel"></select></div>
+            <div class="field"><label class="label" for="patSex">Geschlecht</label><select id="patSex"><option value="">keine Angabe</option><option value="w">weiblich</option><option value="m">männlich</option></select></div>
+          </div>
+        <div class="row"><button class="btn small" id="newPatBtn" type="button">Neuer Patient</button><button class="btn small danger" id="delPatBtn" type="button">Patient löschen</button></div>
+        <form class="newpat" id="newPatForm" hidden>
+          <div class="field"><label class="label" for="npName">Name oder Kürzel</label><input id="npName" required autocomplete="off" placeholder="z. B. M. Schulz"></div>
+          <div class="field"><span class="label">Betroffenes Bein</span>
+            <div class="seg" id="npSide" role="group" aria-label="Betroffenes Bein">
+              <button type="button" data-v="links" aria-pressed="false">Links</button>
+              <button type="button" data-v="rechts" aria-pressed="true">Rechts</button>
+              <button type="button" data-v="keine" aria-pressed="false">Prävention</button>
+            </div></div>
+          <div class="two">
+            <div class="field"><label class="label" for="npSport">Sportart</label><select id="npSport" class="sportsel"></select></div>
+            <div class="field"><label class="label" for="npSex">Geschlecht</label><select id="npSex"><option value="">keine Angabe</option><option value="w">weiblich</option><option value="m">männlich</option></select></div>
+          </div>
+          <div class="row"><button class="btn primary" type="submit">Anlegen</button><button class="btn" type="button" id="npCancel">Abbrechen</button></div>
+        </form>
+        <p class="note" id="patNote"></p>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="Tests">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-flex" aria-selected="true" data-tab="flex">Beugung</button>
+        <button role="tab" id="tab-streck" aria-selected="false" data-tab="streck">Streckdefizit</button>
+        <button role="tab" id="tab-jump" aria-selected="false" data-tab="jump">Vertical Jump</button>
+        <button role="tab" id="tab-hop" aria-selected="false" data-tab="hop">Side Hop</button>
+        <button role="tab" id="tab-yb" aria-selected="false" data-tab="yb">Y-Balance</button>
+        <button role="tab" id="tab-valgus" aria-selected="false" data-tab="valgus">Valgus</button>
+        <button role="tab" id="tab-kraft" aria-selected="false" data-tab="kraft">Kraft</button>
+        <button role="tab" id="tab-res" aria-selected="false" data-tab="res">Ergebnisse</button>
+        <button role="tab" id="tab-plan" aria-selected="false" data-tab="plan">Reha-Plan</button>
+      </div>
+
+      <div class="sidebar" id="sideBar">
+        <div class="row"><span class="label">Gemessenes Bein</span>
+          <div class="seg" id="sideSeg" role="group" aria-label="Gemessenes Bein">
+            <button type="button" data-v="links" aria-pressed="true">Links</button>
+            <button type="button" data-v="rechts" aria-pressed="false">Rechts</button>
+          </div></div>
+        <span id="sideHint" class="note"></span>
+      </div>
+
+      <!-- Winkel (Beugung + Streckdefizit) -->
+      <div id="angleView">
+        <div class="gonio">
+          <svg id="dial" viewBox="0 0 320 250" role="img" aria-label="Goniometer mit aktuellem Kniewinkel"></svg>
+          <div class="readout">
+            <div><span class="label" id="liveLabel">Kniewinkel live</span>
+              <div class="big" id="liveAngle">–<small>°</small></div></div>
+            <div class="stats">
+              <div class="stat"><span class="label">Max. Beugung</span><div class="v" id="statMax">–</div></div>
+              <div class="stat"><span class="label">Min. (Streckung)</span><div class="v" id="statMin">–</div></div>
+            </div>
+            <div class="row" id="zeroInfo"></div>
+          </div>
+        </div>
+
+        <div class="row" id="modeRow" style="margin-top:14px">
+          <span class="label">Modus</span>
+          <div class="seg" id="modeSeg" role="group" aria-label="Messmodus">
+            <button type="button" data-v="aktiv" aria-pressed="true">Aktiv</button>
+            <button type="button" data-v="passiv" aria-pressed="false">Passiv</button>
+          </div>
+        </div>
+
+        <div class="steps" style="margin-top:14px">
+          <div class="step" id="step1"><span class="n">1</span><div><p id="step1Text"></p><div class="row" style="margin-top:6px"><button class="btn" id="zeroBtn" type="button">Nullpunkt setzen</button></div></div></div>
+          <div class="step" id="step2"><span class="n">2</span><div><p id="step2Text"></p><div class="row" style="margin-top:6px"><button class="btn primary" id="runBtn" type="button">Messung starten</button></div></div></div>
+        </div>
+        <p class="msg" id="angleMsg" hidden></p>
+        <div class="result" id="angleResult" hidden style="margin-top:14px">
+          <div><span class="label" id="angleResLabel"></span><div class="v" id="angleResVal"></div></div>
+          <div class="row"><button class="btn primary" id="angleSave" type="button">Speichern</button><button class="btn" id="angleDiscard" type="button">Verwerfen</button></div>
+        </div>
+      </div>
+
+      <!-- Sprung -->
+      <div id="jumpView" class="view" hidden>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><p>Sensor am <b>Unterschenkel</b> lassen. Patient steht auf dem gemessenen Bein, Hände in die Hüfte.</p></div>
+          <div class="step"><span class="n">2</span><p>Auf <b>Aufnahme starten</b> tippen, dann innerhalb von 6 Sekunden einbeinig senkrecht hochspringen und auf demselben Bein landen.</p></div>
+        </div>
+        <canvas class="chart" id="jumpChart" aria-label="Beschleunigungsverlauf der letzten Aufnahme"></canvas>
+        <div class="row"><button class="btn primary" id="jumpBtn" type="button">Aufnahme starten</button><span class="note" id="jumpStatus">Gesamtbeschleunigung in g. Die Flugphase wird hervorgehoben.</span></div>
+        <p class="msg" id="jumpMsg" hidden></p>
+        <div class="attempts" id="attempts"></div>
+        <p class="note">Sprunghöhe aus der Flugzeit: h = g · t² / 8. Landet der Patient mit gebeugtem Knie, wird die Höhe etwas überschätzt, deshalb immer gleich landen lassen.</p>
+      </div>
+
+      <!-- Side Hop -->
+      <div id="hopView" class="view" hidden>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><p>Zwei parallele Linien im Abstand von <b>40 cm</b> auf den Boden kleben. Patient steht einbeinig neben der äußeren Linie, Sensor am <b>Unterschenkel</b>.</p></div>
+          <div class="step"><span class="n">2</span><p>Auf <b>Aufnahme starten</b> tippen. Nach dem Startton 30 Sekunden lang seitlich über beide Linien hin und her springen. Ein tieferer Ton beendet den Test.</p></div>
+        </div>
+        <div class="hopnow"><div><span class="label">Gezählte Sprünge</span><div class="big" id="hopCount">–</div></div><span class="note" id="hopTime"></span></div>
+        <canvas class="chart" id="hopChart" aria-label="Beschleunigungsverlauf Side Hop"></canvas>
+        <div class="row"><button class="btn primary" id="hopBtn" type="button">Aufnahme starten (30 s)</button><span class="note" id="hopStatus">Jede erkannte Landung wird im Verlauf markiert.</span></div>
+        <p class="msg" id="hopMsg" hidden></p>
+        <div class="result" id="hopResult" hidden>
+          <div><span class="label" id="hopResLabel"></span><div class="v" id="hopResVal"></div></div>
+          <div class="row"><span class="note">Korrektur</span><button class="btn small" id="hopMinus" type="button">−1</button><span class="num" id="hopCorr">±0</span><button class="btn small" id="hopPlus" type="button">+1</button></div>
+          <div class="row"><button class="btn primary" id="hopSave" type="button">Speichern</button><button class="btn" id="hopDiscard" type="button">Verwerfen</button></div>
+        </div>
+        <p class="note">Gezählt werden Landungen über 1,8 g nach einer Flugphase. Ungültige Sprünge (Linie berührt, Zwischenhüpfer) ziehst du mit −1 ab.</p>
+      </div>
+
+      <!-- Y-Balance -->
+      <div id="ybView" class="view" hidden>
+        <div class="steps">
+          <div class="step"><span class="n">1</span><p>Beinlänge des gemessenen Beins eintragen: <b>Spina iliaca anterior superior bis Innenknöchel</b>, in Rückenlage gemessen.</p></div>
+          <div class="step"><span class="n">2</span><p>Patient steht auf dem gemessenen Bein und schiebt mit dem anderen Fuß so weit wie möglich nach <b>anterior, posteromedial und posterolateral</b>. Je Richtung drei gültige Versuche, den besten Wert eintragen.</p></div>
+        </div>
+        <div class="ybgrid">
+          <div class="field"><label class="label" for="ybLL">Beinlänge</label><div class="unitin"><input id="ybLL" inputmode="decimal" autocomplete="off" placeholder="0">cm</div></div>
+          <div class="field"><label class="label" for="ybAnt">Anterior</label><div class="unitin"><input id="ybAnt" inputmode="decimal" autocomplete="off" placeholder="0">cm</div></div>
+          <div class="field"><label class="label" for="ybPM">Posteromedial</label><div class="unitin"><input id="ybPM" inputmode="decimal" autocomplete="off" placeholder="0">cm</div></div>
+          <div class="field"><label class="label" for="ybPL">Posterolateral</label><div class="unitin"><input id="ybPL" inputmode="decimal" autocomplete="off" placeholder="0">cm</div></div>
+        </div>
+        <div class="result">
+          <div><span class="label">Composite Score</span><div class="v" id="ybComp">–</div><span class="note">(anterior + posteromedial + posterolateral) ÷ (3 × Beinlänge) × 100</span></div>
+          <div class="row"><span class="chip ok" id="ybSaved" hidden>Gespeichert</span><button class="btn primary" id="ybSave" type="button">Speichern</button></div>
+        </div>
+        <p class="msg" id="ybMsg" hidden></p>
+        <div class="risk" id="ybRisk"></div>
+        <p class="note">Kein Sensor nötig. Die Risikobewertung richtet sich nach Sportart und Geschlecht des Patienten. Für das andere Bein nutzt sie dessen letzte gespeicherte Messung.</p>
+      </div>
+
+      <!-- Valgus -->
+      <div id="valgusView" class="view" hidden>
+        <p class="note" style="margin:0">Testphase: Sensoren und Kamera zeichnen dieselben Landungen gleichzeitig auf. Im Methodenvergleich unten siehst du, wie gut beide übereinstimmen.</p>
+        <div class="steps">
+          <div class="step" id="vStep1"><span class="n">1</span><div><p><b>Neutral:</b> Beide Sensoren am gemessenen Bein. Patient steht aufrecht auf beiden Beinen, Knie gestreckt, Füße hüftbreit, ruhig halten.</p><div class="row" style="margin-top:6px"><button class="btn" id="vZeroBtn" type="button">Neutral setzen</button><span id="vZeroInfo"></span></div></div></div>
+          <div class="step"><span class="n">2</span><div><p><b>Richtung prüfen:</b> Auf dem gemessenen Bein leicht in die Knie gehen und das Knie bewusst nach innen schieben (X-Bein). Der Wert muss dabei positiv werden, sonst Vorzeichen umkehren.</p><div class="row" style="margin-top:6px"><span class="label">Live</span><span class="num" id="vLive" style="font-size:22px;min-width:72px">–</span><button class="btn small" id="vFlip" type="button">Vorzeichen umkehren</button></div></div></div>
+          <div class="step"><span class="n">3</span><div><p><b>Kamera:</b> Gerät quer auf Kniehöhe, etwa 3 m frontal vor dem Patienten, ganzer Unterkörper im Bild.</p><div class="row" style="margin-top:6px"><button class="btn" id="vCamBtn" type="button">Kamera einschalten</button><div class="seg" id="vViewSeg" role="group" aria-label="Kameraposition"><button type="button" data-v="vorn" aria-pressed="true">Von vorn</button><button type="button" data-v="hinten" aria-pressed="false">Von hinten</button></div></div></div></div>
+          <div class="step"><span class="n">4</span><p><b>Single-Leg Triple Vertical Hop:</b> Hände in die Hüfte. Nach dem Startton dreimal direkt hintereinander einbeinig so hoch wie möglich springen, Bodenkontakt kurz halten. Pro Bein drei Durchgänge.</p></div>
+        </div>
+        <div class="vstage">
+          <video id="vPreview" playsinline muted autoplay hidden></video>
+          <div id="vFrameWrap" hidden style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center">
+            <canvas id="vFrame" aria-label="Videobild zum Markieren von Hüfte, Knie und Sprunggelenk"></canvas>
+            <div class="row" style="justify-content:center"><button class="btn small" id="vPrev" type="button">◀ Bild</button><span class="num note" id="vTime">–</span><button class="btn small" id="vNext" type="button">Bild ▶</button><button class="btn small" id="vClear" type="button">Punkte löschen</button></div>
+            <p class="note" id="vHint" style="text-align:center;margin:0"></p>
+            <div class="row" style="justify-content:center"><span class="label">Video-Winkel</span><span class="num" id="vAngle" style="font-size:22px">–</span><span class="note" id="vSensAt"></span><button class="btn small primary" id="vTake" type="button">Übernehmen</button></div>
+          </div>
+          <video id="vReview" playsinline muted preload="auto" style="position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+        </div>
+        <canvas class="chart" id="vChart" aria-label="Valgus-Verlauf aus den Sensoren"></canvas>
+        <div class="row"><button class="btn primary" id="vRecBtn" type="button">Aufnahme starten (8 s)</button><label class="btn" for="vFile">Video laden</label><input type="file" id="vFile" accept="video/*" hidden><span class="note" id="vStatus">Valguswinkel aus den Sensoren, positiv = Valgus. Landephasen sind markiert.</span></div>
+        <p class="msg" id="vMsg" hidden></p>
+        <div class="lands" id="vLands"></div>
+        <div class="result" id="vSum" hidden>
+          <div><span class="label" id="vSumLabel"></span><div class="v" id="vSumVal" style="font-size:20px"></div></div>
+          <div class="row"><span class="chip ok" id="vSaved" hidden>Gespeichert</span><button class="btn primary" id="vSave" type="button">Durchgang speichern</button><button class="btn" id="vDiscard" type="button">Verwerfen</button></div>
+        </div>
+        <div class="risk" id="vRisk"></div>
+        <div class="risk" id="vCmp"></div>
+        <p class="note">Video markieren: Hüfte = Mitte des Oberschenkels auf Leistenhöhe, Knie = Kniemitte, Sprunggelenk = Mitte zwischen den Knöcheln. Mit Kamera springt die App automatisch zum tiefsten Punkt jeder Landung. Ein geladenes Video ist nicht synchron und zählt nicht zum Methodenvergleich.</p>
+      </div>
+
+      <!-- Kraft -->
+      <div id="kraftView" class="view" hidden>
+        <div class="ybgrid">
+          <div class="field"><label class="label" for="kMass">Körpergewicht</label><div class="unitin"><input id="kMass" inputmode="decimal" autocomplete="off" placeholder="0">kg</div></div>
+          <div class="field"><label class="label" for="kUnit">Einheit Kraft</label><select id="kUnit"><option value="kg">kg</option><option value="N">N</option></select></div>
+        </div>
+        <div class="kgroup">
+          <h3>Hüftabduktion in Seitlage</h3>
+          <p class="note" style="margin:0">Seitlage, gemessenes Bein oben, Hüfte neutral, Knie gestreckt. Meloq knapp oberhalb des Epicondylus lateralis femoris, 5 s maximal gegen Widerstand drücken. Bester von drei Versuchen. Grenzwert: unter 35,4 % des Körpergewichts.</p>
+          <div class="ybgrid"><div class="field"><label class="label" for="kAbd">Abduktion</label><div class="unitin"><input id="kAbd" inputmode="decimal" autocomplete="off" placeholder="0"><span class="kU">kg</span></div></div></div>
+          <div class="kres"><span class="label">Relativ zum Körpergewicht</span><span class="num" id="kAbdRes" style="font-size:20px">–</span></div>
+        </div>
+        <div class="kgroup">
+          <h3>Adduktion und Abduktion in Rückenlage</h3>
+          <p class="note" style="margin:0">Rückenlage, Hüfte neutral, Knie gestreckt. Meloq direkt über dem Innen- bzw. Außenknöchel. Je 5 s maximal, Adduktion und Abduktion im Wechsel, jeweils bester von drei Versuchen. Grenzwert: Quotient unter 0,97.</p>
+          <div class="ybgrid">
+            <div class="field"><label class="label" for="kAdd">Adduktion</label><div class="unitin"><input id="kAdd" inputmode="decimal" autocomplete="off" placeholder="0"><span class="kU">kg</span></div></div>
+            <div class="field"><label class="label" for="kAbd2">Abduktion</label><div class="unitin"><input id="kAbd2" inputmode="decimal" autocomplete="off" placeholder="0"><span class="kU">kg</span></div></div>
+          </div>
+          <div class="kres"><span class="label">Add/Abd-Quotient</span><span class="num" id="kAddRes" style="font-size:20px">–</span></div>
+        </div>
+        <div class="kgroup">
+          <h3>Hamstrings und Quadrizeps</h3>
+          <p class="note" style="margin:0">Sitzend mit Meloq knapp über dem Sprunggelenk oder als Krafttest an einem Gerät, zum Beispiel Beinbeuger und Beinstrecker. Immer dieselbe Position, denselben Kniewinkel und dasselbe Gerät verwenden. Die Einzelwerte gehen als Seitenvergleich (LSI) in den Reha-Plan ein, dafür reicht auch ein Wert. Der H/Q-Quotient ist nur zur Info, ohne Grenzwert.</p>
+          <div class="ybgrid">
+            <div class="field"><label class="label" for="kHam">Hamstrings</label><div class="unitin"><input id="kHam" inputmode="decimal" autocomplete="off" placeholder="0"><span class="kU">kg</span></div></div>
+            <div class="field"><label class="label" for="kQuad">Quadrizeps</label><div class="unitin"><input id="kQuad" inputmode="decimal" autocomplete="off" placeholder="0"><span class="kU">kg</span></div></div>
+          </div>
+          <div class="kres"><span class="label">H/Q-Quotient</span><span class="num" id="kHqRes" style="font-size:20px">–</span></div>
+        </div>
+        <div class="row"><span class="chip ok" id="kSaved" hidden>Gespeichert</span><button class="btn primary" id="kSave" type="button">Speichern</button></div>
+        <p class="msg" id="kMsg" hidden></p>
+        <div class="risk" id="kRisk"></div>
+        <p class="note">Kein Sensor nötig. Gespeichert wird für das gewählte Bein, leere Tests werden übersprungen. Den Seitenvergleich (LSI) zeigt der Reiter Ergebnisse.</p>
+      </div>
+
+      <!-- Ergebnisse -->
+      <div id="resView" class="view" hidden>
+        <div class="panel-head"><h3 id="resTitle" style="font-size:18px"></h3><span id="resDemo"></span></div>
+        <div class="tablewrap"><table id="resTable"></table></div>
+        <p class="note">LSI (Limb Symmetry Index) = betroffenes Bein ÷ gesundes Bein × 100. Ziel in der Reha mindestens 90 %, gelb ab 85 %. Gewertet wird je Seite der beste Wert vom letzten Messtag.</p>
+        <div class="risk" id="resRisk"></div>
+        <div class="risk" id="resValgus"></div>
+        <div class="risk" id="resKraft"></div>
+        <h3 style="font-size:16px">Verlauf</h3>
+        <div class="hist" id="hist"></div>
+        <div class="row">
+          <button class="btn" id="printBtn" type="button">Bericht drucken / als PDF</button>
+          <button class="btn" id="exportBtn" type="button">Daten sichern</button>
+          <label class="btn" for="importFile">Sicherung laden</label><input type="file" id="importFile" accept="application/json" hidden>
+        </div>
+        <p class="note" id="printNote" hidden>Drucken und Sichern funktionieren, wenn du die App direkt im Browser öffnest.</p>
+        <div class="field" style="max-width:360px"><label class="label" for="practice">Praxisname im Bericht</label><input id="practice" autocomplete="off"></div>
+      </div>
+
+      <!-- Reha-Plan -->
+      <div id="planView" class="view" hidden>
+        <p class="note" id="planNoPat" hidden></p>
+        <div id="planBody" class="view">
+          <div class="kgroup">
+            <h3>Operation</h3>
+            <div class="ybgrid">
+              <div class="field"><label class="label" for="rpOp">OP-Datum</label><input type="date" id="rpOp"></div>
+              <div class="field"><label class="label" for="rpGraft">Transplantat</label><select id="rpGraft" data-rp="graft"></select></div>
+              <div class="field"><label class="label" for="rpMenis">Meniskus</label><select id="rpMenis" data-rp="menis"></select></div>
+              <div class="field" id="rpMortWrap"><label class="label" for="rpMort">Ort der Naht</label><select id="rpMort" data-rp="mort"></select></div>
+              <div class="field"><label class="label" for="rpMcl">Innenband</label><select id="rpMcl" data-rp="mcl"></select></div>
+              <div class="field"><label class="label" for="rpPlc">Außenband / hintere äußere Ecke</label><select id="rpPlc" data-rp="plc"></select></div>
+              <div class="field"><label class="label" for="rpKnorpel">Knorpel behandelt</label><select id="rpKnorpel" data-rp="knorpel"><option value="nein">nein</option><option value="ja">ja (z. B. Mikrofrakturierung)</option></select></div>
+            </div>
+            <details>
+              <summary>Vorgaben des Operateurs (gehen vor)</summary>
+              <div class="ybgrid" style="margin-top:10px">
+                <div class="field"><label class="label" for="rpOvPwb">Teilbelastung bis Woche</label><input id="rpOvPwb" data-ov="pwb" inputmode="decimal" autocomplete="off" placeholder="Standard"></div>
+                <div class="field"><label class="label" for="rpOvRun">Laufen frühestens nach Woche</label><input id="rpOvRun" data-ov="run" inputmode="decimal" autocomplete="off" placeholder="Standard"></div>
+                <div class="field"><label class="label" for="rpOvRts">Training frühestens nach Monat</label><input id="rpOvRts" data-ov="rts" inputmode="decimal" autocomplete="off" placeholder="Standard"></div>
+              </div>
+              <div class="field" style="margin-top:10px"><label class="label" for="rpOvTxt">Weitere Vorgaben (stehen so im Plan)</label><textarea id="rpOvTxt" rows="2" placeholder="z. B. Orthese bis Woche 4, Beugung bis 90°"></textarea></div>
+            </details>
+            <ul class="rp-eff" id="rpEffects"></ul>
+          </div>
+          <div class="kgroup" id="rpNow"></div>
+          <div class="kgroup">
+            <h3>Zeitplan</h3>
+            <div class="tablewrap"><table id="rpTable"></table></div>
+            <p class="note">Alle Termine sind früheste Termine. Wird ein Test später bestanden, verschieben sich die folgenden Phasen (Praxisregel: Phase 4 dauert mindestens 12 Wochen, Phase 5 mindestens 10 Wochen). Die Stufen nach dem Wiedereinstieg sind eine Empfehlung der Praxis.</p>
+          </div>
+          <div class="kgroup">
+            <h3>Texte für den Trainer</h3>
+            <div class="field"><label class="label" for="rpMsg">Nachricht an den Trainer (steht oben im Plan)</label><textarea id="rpMsg" rows="3" placeholder="z. B. Kraft links noch etwas schwach, bitte weiter regelmäßig Beinpresse."></textarea></div>
+            <details><summary>Notizen zu einzelnen Phasen</summary><div id="rpNotes" class="view" style="margin-top:10px"></div></details>
+          </div>
+          <div class="kgroup">
+            <h3>Weitergeben</h3>
+            <label class="chk"><input type="checkbox" id="rpConsent"><span>Der Patient hat eingewilligt, dass wir den Plan an seinen Trainer weitergeben.</span></label>
+            <label class="chk"><input type="checkbox" id="rpInit"><span>Im Plan nur die Initialen zeigen</span></label>
+            <div class="row"><button class="btn primary" id="rpPrint" type="button">Plan drucken / als PDF</button><span class="note" id="rpPrintNote"></span></div>
+            <details><summary>Vorschau des Plans</summary><div id="rpPreview" class="rp-doc"></div></details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <p class="note">Alle Daten bleiben auf diesem Gerät im Browser gespeichert. Kein Medizinprodukt: Ergebnisse dienen der Trainings- und Verlaufsdokumentation.</p>
+</div>
+
+<section id="report"></section>
+
+<script>
+"use strict";
+const U=t=>t.unit==="°"?"°":t.unit?" "+t.unit:"";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const R2D=180/Math.PI;
+const wrap=a=>((a+180)%360+360)%360-180;
+const fmt=(v,d=0)=>v==null||isNaN(v)?"–":v.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const store={get(k,d){try{const v=localStorage.getItem("ks_"+k);return v?JSON.parse(v):d}catch(e){return d}},
+             set(k,v){try{localStorage.setItem("ks_"+k,JSON.stringify(v))}catch(e){}}};
+const inFrame=(()=>{try{return window.top!==window.self}catch(e){return true}})();
+
+/* ---------- WitMotion-Protokoll ---------- */
+function encode61(ax,ay,az,wx,wy,wz,roll,pitch,yaw){
+  const b=new Uint8Array(20),dv=new DataView(b.buffer);b[0]=0x55;b[1]=0x61;
+  const c=v=>Math.max(-32768,Math.min(32767,Math.round(v)));
+  [ax/16,ay/16,az/16,wx/2000,wy/2000,wz/2000,roll/180,pitch/180,yaw/180].forEach((v,i)=>dv.setInt16(2+i*2,c(v*32768),true));
+  return b;
+}
+class WitSensor{
+  constructor(slot){this.slot=slot;this.device=null;this.write=null;this.name="";this.connected=false;this.onSample=null;this.reset()}
+  reset(){this.buf=[];this.incl=null;this.times=[];this.rate=100;this.planar=1;this.mag=1;this.last=0;this.g=null;this.front=0}
+  get live(){return this.connected&&this.incl!=null&&performance.now()-this.last<1500}
+  feed(bytes){
+    for(const b of bytes)this.buf.push(b);
+    while(this.buf.length>=20){
+      if(this.buf[0]!==0x55){this.buf.shift();continue}
+      const f=this.buf[1];
+      if(f===0x61)this.decode(this.buf.splice(0,20));
+      else if(f===0x71)this.buf.splice(0,20);
+      else this.buf.shift();
+    }
+    if(this.buf.length>400)this.buf=[];
+  }
+  decode(p){
+    const dv=new DataView(new Uint8Array(p).buffer),r=i=>dv.getInt16(2+i*2,true);
+    const ax=r(0)/32768*16,ay=r(1)/32768*16,az=r(2)/32768*16,wx=r(3)/32768*2000,wy=r(4)/32768*2000,wz=r(5)/32768*2000;
+    const now=performance.now();this.last=now;this.times.push(now);
+    while(this.times.length&&this.times[0]<now-2000)this.times.shift();
+    if(this.times.length>20){const span=(now-this.times[0])/1000;if(span>1)this.rate=this.times.length/span}
+    const dt=1/Math.max(this.rate,5);
+    const planar=Math.hypot(ax,ay),mag=Math.hypot(ax,ay,az);
+    this.planar=this.planar*0.97+planar*0.03;this.mag=mag;
+    // Neigung des Segments in der Sagittalebene (Sensor-Z zeigt seitlich nach außen)
+    const accIncl=-Math.atan2(ay,ax)*R2D;
+    if(this.incl==null)this.incl=accIncl;
+    else{
+      this.incl+=wz*dt;
+      const k=(Math.abs(mag-1)<0.15&&planar>0.5)?0.04:0.004;
+      this.incl=wrap(this.incl+k*wrap(accIncl-this.incl));
+    }
+    // Frontalebene: Schwerkraftrichtung im Sensor (Gyro + Beschleunigung), Kippung der seitlichen Z-Achse
+    if(!this.g){const n=mag||1;this.g=[ax/n,ay/n,az/n]}
+    else{
+      const D=Math.PI/180*dt,w0=wx*D,w1=wy*D,w2=wz*D,g=this.g;
+      let n0=g[0]-(w1*g[2]-w2*g[1]),n1=g[1]-(w2*g[0]-w0*g[2]),n2=g[2]-(w0*g[1]-w1*g[0]);
+      const kk=S.demo?0.5:(Math.abs(mag-1)<0.15?0.03:0.002);
+      if(mag>0.2){n0+=kk*(ax/mag-n0);n1+=kk*(ay/mag-n1);n2+=kk*(az/mag-n2)}
+      const l=Math.hypot(n0,n1,n2)||1;this.g=[n0/l,n1/l,n2/l];
+    }
+    this.front=Math.asin(Math.max(-1,Math.min(1,this.g[2])))*R2D;
+    if(this.onSample)this.onSample({mag,incl:this.incl});
+  }
+}
+
+/* ---------- Zustand ---------- */
+const S={thigh:new WitSensor("thigh"),shank:new WitSensor("shank"),demo:false,tab:"flex",side:"links",mode:"aktiv",
+  offset:store.get("offset",0),zeroMethod:store.get("zeroMethod",null),sign:0,
+  session:null,pendingAngle:null,rec:null,lastJump:null,attempts:[]};
+const SLOT_LABEL={thigh:"Oberschenkel",shank:"Unterschenkel"};
+
+/* ---------- Bluetooth ---------- */
+const btSupported="bluetooth" in navigator;
+async function initBanner(){
+  const b=$("#btBanner");
+  let ok=btSupported;
+  if(ok&&navigator.bluetooth.getAvailability){try{ok=await navigator.bluetooth.getAvailability()}catch(e){}}
+  if(!ok){
+    b.hidden=false;
+    b.innerHTML=inFrame
+      ?"<strong>Bluetooth ist in dieser Vorschau nicht verfügbar.</strong> Zum Messen öffnest du die App direkt im Browser: Chrome auf Android oder PC, auf dem iPad die App Bluefy. Bis dahin kannst du alles im Demo-Modus ausprobieren."
+      :"<strong>Dieser Browser kann kein Bluetooth.</strong> Nutze Chrome auf Android oder PC, auf dem iPad die kostenlose App Bluefy. Safari unterstützt Web Bluetooth nicht.";
+  }
+}
+async function sendCmd(sensor,bytes){
+  if(!sensor.write)return;
+  const d=new Uint8Array(bytes);
+  try{sensor.write.writeValueWithoutResponse?await sensor.write.writeValueWithoutResponse(d):await sensor.write.writeValue(d)}
+  catch(e){try{await sensor.write.writeValue(d)}catch(e2){}}
+}
+/* Dienste: WitMotion BLE 5.0 nutzt 0xFFE5 (Notify 0xFFE4, Write 0xFFE9). Weitere UART-Dienste nur als Rückfallebene. */
+const BLE_SERVICES=[0xffe5,0xffe0,0xfff0,"6e400001-b5a3-f393-e0a9-e50e24dcca9e","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const uuidShort=u=>/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.test(u)?"0x"+u.slice(4,8).toUpperCase():u;
+async function findChars(server){
+  // Chrome auf Android liefert die Dienste direkt nach dem Verbinden oft noch nicht. Deshalb mehrfach versuchen.
+  let seen=[];
+  for(let attempt=0;attempt<4;attempt++){
+    if(attempt)await sleep(700*attempt);
+    if(!server.connected){try{await server.connect()}catch(e){}}
+    let services=[];
+    try{services=await server.getPrimaryServices()}catch(e){
+      for(const su of BLE_SERVICES){try{services.push(await server.getPrimaryService(su))}catch(e2){}}
+    }
+    seen=services.map(s=>uuidShort(s.uuid));
+    let notify=null,write=null;
+    const ordered=[...services].sort((a,b)=>(b.uuid.startsWith("0000ffe5")?1:0)-(a.uuid.startsWith("0000ffe5")?1:0));
+    for(const s of ordered){
+      let chars=[];try{chars=await s.getCharacteristics()}catch(e){continue}
+      const n=chars.find(c=>c.uuid.startsWith("0000ffe4"))||chars.find(c=>c.properties.notify);
+      const w=chars.find(c=>c.uuid.startsWith("0000ffe9"))||chars.find(c=>c.properties.writeWithoutResponse||c.properties.write);
+      if(n&&!notify){notify=n;write=w||write}
+      if(notify)break;
+    }
+    if(notify)return {notify,write,seen};
+  }
+  return {notify:null,write:null,seen};
+}
+async function attach(sensor){
+  const server=await sensor.device.gatt.connect();
+  await sleep(300);
+  const {notify,write,seen}=await findChars(server);
+  if(!notify){
+    try{sensor.device.gatt.disconnect()}catch(e){}
+    throw new Error("Verbunden, aber keine Messdaten gefunden. "+(seen.length?"Gefundene Dienste: "+seen.join(", ")+". ":"Das Gerät hat keine Dienste gemeldet. ")+
+      "Bitte prüfen: 1. Ist der Sensor noch mit der WitMotion-App oder einem anderen Gerät verbunden? Dann dort trennen. 2. In den Android-Bluetooth-Einstellungen den Sensor nicht koppeln bzw. „Entkoppeln“. 3. Sensor aus- und einschalten und erneut verbinden.");
+  }
+  sensor.write=write;sensor.reset();
+  notify.addEventListener("characteristicvaluechanged",e=>{const v=e.target.value;sensor.feed(new Uint8Array(v.buffer,v.byteOffset,v.byteLength))});
+  await notify.startNotifications();
+  sensor.connected=true;
+  await sendCmd(sensor,[0xFF,0xAA,0x69,0x88,0xB5]); // entsperren (ältere Firmware)
+  await sendCmd(sensor,[0xFF,0xAA,0x03,0x09,0x00]); // 100 Hz
+}
+async function connect(slot,all=false){
+  const sensor=S[slot];
+  if(!btSupported){flash("Bluetooth ist hier nicht verfügbar. Probier den Demo-Modus.");return}
+  if(S.demo){$("#demoToggle").checked=false;setDemo(false)}
+  try{
+    if(!sensor.device){
+      const opts=all?{acceptAllDevices:true,optionalServices:BLE_SERVICES}
+                    :{filters:[{namePrefix:"WT"}],optionalServices:BLE_SERVICES};
+      sensor.device=await navigator.bluetooth.requestDevice(opts);
+      sensor.name=sensor.device.name||"WitMotion";
+      sensor.device.addEventListener("gattserverdisconnected",()=>{sensor.connected=false;renderSensors()});
+    }
+    renderSensors("verbinde…",slot);
+    await attach(sensor);
+  }catch(e){
+    if(e&&e.name==="NotFoundError"){renderSensors();return} // Auswahl abgebrochen
+    flash((e&&e.message)||"Verbindung fehlgeschlagen.");
+    sensor.device=null;
+  }
+  renderSensors();
+}
+function disconnect(slot){const s=S[slot];if(s.device&&s.device.gatt.connected)s.device.gatt.disconnect();s.device=null;s.connected=false;renderSensors()}
+function flash(t){const b=$("#btBanner");b.hidden=false;b.innerHTML="<strong>Hinweis:</strong> "+t}
+
+/* ---------- Demo-Generator ---------- */
+let demoTimer=null,demoT=0,demoLast=0,demoPrev={thigh:null,shank:null},demoTf=0.4;
+function demoKnee(t){
+  const injured=curPatient()&&curPatient().injured===S.side;
+  const top=injured?108:131,low=injured?6:1;
+  return low+(top-low)*(0.5-0.5*Math.cos(2*Math.PI*t/6));
+}
+function demoJumpMag(t){
+  if(t<1.2)return 1;if(t<1.45)return 1.9;if(t<1.45+demoTf)return 0.07;if(t<1.55+demoTf)return 3.1;return 1;
+}
+let demoHopP=0.66;
+function demoHopMag(t){if(t<0.6)return 1;const ph=((t-0.6)%demoHopP)/demoHopP;return ph<0.35?1.25:ph<0.55?0.12:ph<0.62?2.7:1.15}
+function demoTick(){
+  const now=performance.now(),n=Math.min(20,Math.round((now-demoLast)/10));
+  for(let i=0;i<n;i++){
+    demoT+=0.01;
+    const knee=demoKnee(demoT),th=12+0.3*knee,sh=th-knee;
+    let mag=1;
+    let tf=0;
+    if(S.rec){const tr=(performance.now()-S.rec.start)/1000+(i-n)*0.01;mag=S.rec.kind==="hop"?demoHopMag(tr):S.rec.kind==="valgus"?demoTripleMag(tr):demoJumpMag(tr);if(S.rec.kind==="valgus")tf=-demoValgus(tr)/R2D}
+    for(const [slot,inc] of [["thigh",th],["shank",sh]]){
+      const prev=demoPrev[slot]??inc,w=(inc-prev)/0.01;demoPrev[slot]=inc;
+      const m=slot==="shank"?mag:1,nz=()=>(Math.random()-0.5)*0.01;
+      const f=slot==="shank"?tf:0,ax=Math.cos(-inc/R2D)*Math.cos(f)*m+nz(),ay=Math.sin(-inc/R2D)*Math.cos(f)*m+nz(),az=Math.sin(f)*m+0.03+nz();
+      S[slot].feed(encode61(ax,ay,az,0,0,w+(Math.random()-0.5)*0.4,0,0,0));
+    }
+  }
+  demoLast+=n*10;
+}
+function setDemo(on){
+  S.demo=on;
+  for(const s of [S.thigh,S.shank]){if(on){if(s.device&&s.device.gatt.connected)s.device.gatt.disconnect();s.device=null;s.reset();s.connected=true;s.name="Demo-Sensor"}else{s.connected=false;s.name="";s.reset()}}
+  clearInterval(demoTimer);
+  if(on){demoLast=performance.now();demoTimer=setInterval(demoTick,20)}
+  S.sign=0;renderSensors();
+}
+
+/* ---------- Sensor-Liste ---------- */
+function renderSensors(busyText,busySlot){
+  const el=$("#sensorList");el.innerHTML="";
+  for(const slot of ["thigh","shank"]){
+    const s=S[slot],row=document.createElement("div");
+    row.className="sensor"+(s.connected?" on":"");row.style.setProperty("--c",`var(--${slot})`);
+    let meta;
+    if(busySlot===slot)meta=`<span>${busyText}</span>`;
+    else if(s.connected){
+      const lage=s.incl==null?'<span class="chip mute">wartet auf Daten</span>':(s.planar>0.6?'<span class="chip ok">Lage ok</span>':'<span class="chip warn">Flache Seite nach außen?</span>');
+      meta=`<span>${s.name}</span><span class="num" data-rate="${slot}">${fmt(s.rate)} Hz</span>${lage}`;
+    }else meta=s.device?`<span>${s.name} getrennt</span>`:"<span>Nicht verbunden</span>";
+    row.innerHTML=`<span class="dot"></span><span class="name">${SLOT_LABEL[slot]}</span>
+      <button class="btn small${s.connected?"":" primary"}" type="button" data-act="${s.connected?"off":"on"}" data-slot="${slot}" ${S.demo&&s.connected?"disabled":""}>${s.connected?"Trennen":(s.device?"Neu verbinden":"Verbinden")}</button>
+      <div class="meta">${meta}</div>`;
+    el.appendChild(row);
+  }
+}
+$("#sensorList").addEventListener("click",e=>{const b=e.target.closest("button[data-slot]");if(!b)return;b.dataset.act==="on"?connect(b.dataset.slot):disconnect(b.dataset.slot)});
+$("#allDevBtn").addEventListener("click",()=>{const slot=!S.thigh.connected?"thigh":"shank";connect(slot,true)});
+$("#swapBtn").addEventListener("click",()=>{const t=S.thigh;S.thigh=S.shank;S.shank=t;S.thigh.slot="thigh";S.shank.slot="shank";S.sign=0;renderSensors()});
+setInterval(()=>renderSensors(),2000);
+
+/* ---------- Patienten & Ergebnisse ---------- */
+const TESTS={flex_aktiv:{label:"Beugung aktiv",unit:"°",kind:"lsi",best:"max"},flex_passiv:{label:"Beugung passiv",unit:"°",kind:"lsi",best:"max"},
+  streck:{label:"Streckdefizit",unit:"°",kind:"diff",best:"min"},jump:{label:"Vertical Jump",unit:"cm",kind:"lsi",best:"max",dec:1},
+  sidehop:{label:"Side Hop (30 s)",unit:"Sprünge",kind:"lsi",best:"max"},
+  ybal:{label:"Y-Balance Composite",unit:"%",kind:"lsi",best:"max",dec:1},
+  ybal_ant:{label:"Y-Balance anterior",unit:"cm",kind:"absdiff",best:"max",dec:1,limit:4},
+  valgus_v:{label:"Valgus Video",unit:"°",kind:"valgus",best:"max",dec:1},
+  valgus_s:{label:"Valgus Sensor",unit:"°",kind:"valgus",best:"max",dec:1},
+  hip_abd:{label:"Hüftabduktion Seitlage",unit:"% KG",kind:"lsi",best:"max",dec:1},
+  hip_addabd:{label:"Add/Abd-Quotient",unit:"",kind:"ratio",best:"max",dec:2,cut:0.97},
+  quad:{label:"Kraft Quadrizeps",unit:"kg",kind:"lsi",best:"max",dec:1},
+  ham:{label:"Kraft Hamstrings",unit:"kg",kind:"lsi",best:"max",dec:1},
+  hq:{label:"H/Q-Quotient",unit:"",kind:"ratio",best:"max",dec:2}};
+let patients=store.get("patients",null);
+if(!patients){
+  const d=(s)=>"2026-"+s;
+  patients=[{id:"demo",name:"Beispielpatient VKB rechts",injured:"rechts",sport:"fussball",sex:"m",demo:true,results:[
+    {id:"r1",date:d("10-15"),test:"flex_aktiv",side:"links",value:134},{id:"r2",date:d("10-15"),test:"flex_aktiv",side:"rechts",value:96},
+    {id:"r3",date:d("11-10"),test:"flex_aktiv",side:"rechts",value:117},{id:"r4",date:d("11-10"),test:"flex_aktiv",side:"links",value:135},
+    {id:"r5",date:d("11-10"),test:"streck",side:"links",value:0},{id:"r6",date:d("11-10"),test:"streck",side:"rechts",value:4},
+    {id:"r7",date:d("11-10"),test:"jump",side:"links",value:24.3},{id:"r8",date:d("11-10"),test:"jump",side:"rechts",value:18.6},
+    {id:"r9",date:d("11-10"),test:"sidehop",side:"links",value:44},{id:"r10",date:d("11-10"),test:"sidehop",side:"rechts",value:33},
+    {id:"r11",date:d("11-10"),test:"ybal",side:"links",value:96.2,ant:63.5,pm:110,pl:92,ll:92},{id:"r12",date:d("11-10"),test:"ybal",side:"rechts",value:88.4,ant:57,pm:101,pl:86,ll:92},
+    {id:"r13",date:d("11-10"),test:"ybal_ant",side:"links",value:63.5},{id:"r14",date:d("11-10"),test:"ybal_ant",side:"rechts",value:57}],legLen:{links:92,rechts:92}}];
+  store.set("patients",patients);
+}
+let curId=store.get("cur",patients[0]?.id);
+{const dp=patients.find(p=>p.id==="demo");if(dp&&!dp.sport){dp.sport="fussball";dp.sex="m";
+  const fx={r11:{ant:63.5,pm:110,pl:92,ll:92},r12:{ant:57,pm:101,pl:86,ll:92}};dp.results.forEach(r=>{if(fx[r.id])Object.assign(r,fx[r.id])});store.set("patients",patients)}}
+{const dp=patients.find(p=>p.id==="demo");if(dp&&!dp.v2){dp.v2=true;dp.mass=dp.mass||78;const d=(s)=>"2026-"+s;
+  dp.results.push({id:"r15",date:d("11-10"),test:"hip_abd",side:"links",value:38.2},{id:"r16",date:d("11-10"),test:"hip_abd",side:"rechts",value:33.1},
+    {id:"r17",date:d("11-10"),test:"hip_addabd",side:"links",value:1.02},{id:"r18",date:d("11-10"),test:"hip_addabd",side:"rechts",value:0.94},
+    {id:"r19",date:d("11-10"),test:"hq",side:"links",value:0.58},{id:"r20",date:d("11-10"),test:"hq",side:"rechts",value:0.49},
+    {id:"r21",date:d("11-10"),test:"valgus_v",side:"links",value:-1.8},{id:"r22",date:d("11-10"),test:"valgus_v",side:"rechts",value:3.2},
+    {id:"r23",date:d("11-10"),test:"valgus_s",side:"links",value:-0.6},{id:"r24",date:d("11-10"),test:"valgus_s",side:"rechts",value:4.5});
+  store.set("patients",patients)}}
+{const dp=patients.find(p=>p.id==="demo");if(dp&&!dp.v3){dp.v3=true;
+  dp.reha=dp.reha||{op:"2026-08-10",graft:"st",menis:"resektion",mort:"",mcl:"keine",plc:"keine",knorpel:"nein",ov:{},ovTxt:"",passed:{A:"2026-10-15"},forced:{},checks:{},notes:{},msg:"",initials:true,consent:true};
+  dp.results.push({id:"r25",date:"2026-11-10",test:"quad",side:"links",value:52.4},{id:"r26",date:"2026-11-10",test:"quad",side:"rechts",value:40.1},
+    {id:"r27",date:"2026-11-10",test:"ham",side:"links",value:30.2},{id:"r28",date:"2026-11-10",test:"ham",side:"rechts",value:24.8});
+  store.set("patients",patients)}}
+const curPatient=()=>patients.find(p=>p.id===curId)||null;
+const save=()=>{store.set("patients",patients);store.set("cur",curId)};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const deDate=s=>{const [y,m,d]=s.split("-");return `${d}.${m}.${y}`};
+function addResult(test,value,extra){
+  const p=curPatient();if(!p){flash("Bitte zuerst einen Patienten anlegen.");return false}
+  const f=10**Math.max(1,(TESTS[test]&&TESTS[test].dec)||0);
+  p.results.push({id:Math.random().toString(36).slice(2),date:today(),test,side:S.side,value:Math.round(value*f)/f,...extra});
+  save();renderResults();return true;
+}
+function bestOf(p,test,side){
+  const rs=p.results.filter(r=>r.test===test&&r.side===side);if(!rs.length)return null;
+  const last=rs.map(r=>r.date).sort().pop(),day=rs.filter(r=>r.date===last).map(r=>r.value);
+  return {value:TESTS[test].best==="min"?Math.min(...day):Math.max(...day),date:last};
+}
+function evaluate(p,test){
+  const L=bestOf(p,test,"links"),R=bestOf(p,test,"rechts"),t=TESTS[test];
+  if(t.kind==="valgus"||t.kind==="ratio"){
+    const vs=[L,R].filter(Boolean).map(v=>v.value);if(!vs.length)return {L,R,txt:"–",cls:"mute",word:"keine Messung"};
+    if(t.kind==="valgus"){const mx=Math.max(...vs),hi=mx>0;return {L,R,txt:"max "+sg(mx)+"°",cls:hi?"warn":"ok",word:hi?(test==="valgus_s"?"über 0° (Orient.)":"erhöht"):"unauffällig"}}
+    const mn=Math.min(...vs);if(t.cut==null)return {L,R,txt:"min "+fmt(mn,2),cls:"mute",word:"Info"};
+    const lo=mn<t.cut;return {L,R,txt:"min "+fmt(mn,2),cls:lo?"warn":"ok",word:lo?"erhöht":"unauffällig"};
+  }
+  if(!L||!R)return {L,R,txt:"–",cls:"mute",word:"unvollständig"};
+  if(t.kind==="absdiff"){const d=Math.abs(L.value-R.value),cls=d>t.limit?"crit":d>t.limit/2?"warn":"ok";
+    return {L,R,txt:"Δ "+fmt(d,1)+" cm",cls,word:cls==="crit"?"Risiko erhöht":cls==="warn"?"beobachten":"seitengleich"}}
+  if(t.kind==="diff"){
+    const inj=p.injured==="links"?L.value:p.injured==="rechts"?R.value:Math.max(L.value,R.value);
+    const hea=p.injured==="links"?R.value:p.injured==="rechts"?L.value:Math.min(L.value,R.value);
+    const d=inj-hea,cls=d<=2?"ok":d<=5?"warn":"crit";
+    return {L,R,txt:(d>0?"+":"")+fmt(d)+"°",cls,word:cls==="ok"?"seitengleich":"Differenz"};
+  }
+  let lsi;
+  if(p.injured==="keine")lsi=Math.min(L.value,R.value)/Math.max(L.value,R.value)*100;
+  else{const inj=p.injured==="links"?L.value:R.value,hea=p.injured==="links"?R.value:L.value;lsi=hea?inj/hea*100:null}
+  const cls=lsi==null?"mute":(lsi>=90&&lsi<=115)?"ok":lsi>=85?"warn":"crit";
+  return {L,R,txt:fmt(lsi)+" %",cls,word:cls==="ok"?"Ziel erreicht":cls==="warn"?"knapp":"Defizit"};
+}
+function renderPatients(){
+  const sel=$("#patSelect");sel.innerHTML=patients.map(p=>`<option value="${p.id}">${esc(p.name)}${p.demo?" (Beispiel)":""}</option>`).join("")||'<option value="">Noch kein Patient</option>';
+  sel.value=curId||"";
+  const p=curPatient();
+  $("#patNote").textContent=p?`Betroffen: ${p.injured==="keine"?"keins (Prävention)":p.injured==="links"?"linkes Bein":"rechtes Bein"} · ${p.results.length} Messungen`:"Lege einen Patienten an, um Messungen zu speichern.";
+  $("#patSport").value=p?(p.sport||"allg"):"allg";$("#patSex").value=p?(p.sex||""):"";
+  $("#patSport").disabled=$("#patSex").disabled=!p;
+  $("#delPatBtn").disabled=!p;renderSideHint();renderResults();fillYB();fillKraft();resetValgusData();renderValgusPanels();S.rpRel=null;renderPlan();
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("#patSelect").addEventListener("change",e=>{curId=e.target.value;save();renderPatients()});
+$("#patSport").addEventListener("change",e=>{const p=curPatient();if(p){p.sport=e.target.value;save();renderYB();renderResults();renderPlan()}});
+$("#patSex").addEventListener("change",e=>{const p=curPatient();if(p){p.sex=e.target.value;save();renderYB();renderResults();renderPlan()}});
+$("#newPatBtn").addEventListener("click",()=>{$("#newPatForm").hidden=false;$("#npName").focus()});
+$("#npCancel").addEventListener("click",()=>$("#newPatForm").hidden=true);
+segBind("#npSide",()=>{});
+$("#newPatForm").addEventListener("submit",e=>{
+  e.preventDefault();const name=$("#npName").value.trim();if(!name)return;
+  const injured=$("#npSide [aria-pressed=true]").dataset.v,p={id:Math.random().toString(36).slice(2),name,injured,sport:$("#npSport").value,sex:$("#npSex").value,results:[]};
+  patients.push(p);curId=p.id;save();$("#npName").value="";$("#npSport").value="allg";$("#npSex").value="";$("#newPatForm").hidden=true;renderPatients();
+});
+let delArm=0;
+$("#delPatBtn").addEventListener("click",()=>{
+  const b=$("#delPatBtn");
+  if(Date.now()-delArm>4000){delArm=Date.now();b.textContent="Wirklich löschen?";setTimeout(()=>b.textContent="Patient löschen",4000);return}
+  patients=patients.filter(p=>p.id!==curId);curId=patients[0]?.id||null;save();b.textContent="Patient löschen";delArm=0;renderPatients();
+});
+function renderResults(){
+  const p=curPatient(),tb=$("#resTable"),hist=$("#hist");
+  if(!p){$("#resTitle").textContent="Kein Patient ausgewählt";tb.innerHTML="";$("#resRisk").innerHTML="";$("#resValgus").innerHTML="";$("#resKraft").innerHTML="";hist.innerHTML="";$("#resDemo").innerHTML="";return}
+  $("#resTitle").textContent=p.name;
+  $("#resDemo").innerHTML=p.demo?'<span class="demo-flag">Beispieldaten</span>':"";
+  const inj=s=>p.injured===s?'<span class="inj">betroffen</span>':"";
+  let html=`<thead><tr><th>Test</th><th class="num">Links${inj("links")}</th><th class="num">Rechts${inj("rechts")}</th><th class="num">${p.injured==="keine"?"Symmetrie":"LSI / Δ"}</th><th>Status</th></tr></thead><tbody>`;
+  for(const k in TESTS){
+    const t=TESTS[k],e=evaluate(p,k),c=v=>v?`${fmt(v.value,t.dec||0)}${U(t)}<span class="sub">${deDate(v.date)}</span>`:"–";
+    html+=`<tr><td>${t.label}</td><td class="num">${c(e.L)}</td><td class="num">${c(e.R)}</td><td class="num">${e.txt}</td><td><span class="chip ${e.cls}">${e.word}</span></td></tr>`;
+  }
+  tb.innerHTML=html+"</tbody>";
+  const rr=ybRisk(p,{links:latestYB(p,"links"),rechts:latestYB(p,"rechts")});
+  $("#resRisk").innerHTML=riskHTML(rr,p);
+  $("#resValgus").innerHTML=genRiskHTML("Valgus Risiko","Single-Leg Triple Vertical Hop",valgusRisk(p),"Noch keine Valgus-Messung.",VALGUS_FOOT);
+  $("#resKraft").innerHTML=genRiskHTML("Kraft Risiko","Hüfte und Oberschenkel",kraftRisk(p,null),"Noch keine Kraftmessung.","");
+  const rs=[...p.results].sort((a,b)=>b.date.localeCompare(a.date));
+  hist.innerHTML=rs.length?rs.map(r=>`<div class="h"><span>${deDate(r.date)} · ${TESTS[r.test].label} · ${r.side==="links"?"Links":"Rechts"}</span><span class="num">${fmt(r.value,TESTS[r.test].dec||0)}${U(TESTS[r.test])}</span><button class="btn small danger" data-del="${r.id}" type="button">Löschen</button></div>`).join(""):'<p class="note">Noch keine Messungen.</p>';
+}
+$("#hist").addEventListener("click",e=>{
+  const b=e.target.closest("[data-del]");if(!b)return;
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Sicher?";setTimeout(()=>{b.dataset.armed="";b.textContent="Löschen"},3500);return}
+  const p=curPatient();p.results=p.results.filter(r=>r.id!==b.dataset.del);save();renderPatients();
+});
+
+/* ---------- Segmente, Tabs ---------- */
+function segBind(sel,cb){$(sel).addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;$$(sel+" button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));cb(b.dataset.v)})}
+segBind("#sideSeg",v=>{S.side=v;S.attempts=[];renderAttempts();renderSideHint();resetAngle();S.pendingHop=null;renderHopResult();$("#hopCount").textContent="–";fillYB();fillKraft();if(!S.rec)resetValgusData()});
+segBind("#modeSeg",v=>{S.mode=v;renderSteps()});
+function renderSideHint(){const p=curPatient();$("#sideHint").textContent=p&&p.injured!=="keine"?(p.injured===S.side?"Betroffenes Bein":"Gesundes Bein (Referenz)"):""}
+$(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;setTab(b.dataset.tab)});
+function setTab(t){
+  S.tab=t;$$(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false"));
+  $("#angleView").hidden=!(t==="flex"||t==="streck");$("#jumpView").hidden=t!=="jump";$("#resView").hidden=t!=="res";
+  $("#hopView").hidden=t!=="hop";$("#ybView").hidden=t!=="yb";$("#valgusView").hidden=t!=="valgus";$("#kraftView").hidden=t!=="kraft";$("#planView").hidden=t!=="plan";
+  if(t!=="valgus"&&V.stream)camOff();
+  $("#sideBar").hidden=t==="res"||t==="plan";$("#modeRow").hidden=t!=="flex";
+  resetAngle();renderSteps();if(t==="jump")drawJump();if(t==="hop")drawHop();if(t==="yb")renderYB();if(t==="res")renderResults();if(t==="kraft")renderKraft();if(t==="plan")renderPlan();if(t==="valgus"){renderVZero();renderValgusPanels();const d=V.data;drawValgus(d?d.samples:[],d?d.rate:100,d?d.lands:[])}
+}
+
+/* ---------- Winkelmessung ---------- */
+function kneeRaw(){
+  const th=S.thigh,sh=S.shank;if(!th.live&&!sh.live)return null;
+  return wrap((th.live?th.incl:0)-(sh.live?sh.incl:0)-S.offset);
+}
+function renderSteps(){
+  const streck=S.tab==="streck",zm=S.zeroMethod;
+  $("#step1Text").innerHTML=streck
+    ?"<b>Wandabgleich vor dem Anlegen:</b> Beide Sensoren gleich ausgerichtet flach an die Wand halten, ruhig halten und Nullpunkt setzen. Danach anlegen."
+    :"<b>Nullpunkt:</b> Bein ganz gestreckt ablegen, ruhig halten und Nullpunkt setzen. Wenn du vorher den Wandabgleich gemacht hast, kannst du ihn beibehalten.";
+  $("#step2Text").innerHTML=streck
+    ?"Knie einmal leicht beugen (damit die Richtung erkannt wird), dann <b>maximal strecken</b>. Gewertet wird der kleinste Winkel."
+    :`Starten und das Knie ${S.mode==="aktiv"?"<b>aktiv</b> durch den Patienten":"<b>passiv</b> durch dich"} maximal beugen. Gewertet wird der größte Winkel.`;
+  $("#step1").classList.toggle("done",streck?zm==="wand":!!zm);
+  $("#liveLabel").textContent=streck?"Streckung live":"Kniewinkel live";
+  const z=$("#zeroInfo");
+  z.innerHTML=!zm?'<span class="chip warn">Nullpunkt fehlt</span>':`<span class="chip ${streck&&zm!=="wand"?"warn":"ok"}">Nullpunkt: ${zm==="wand"?"Wandabgleich":"Bein gestreckt"}</span>`+
+    (streck&&zm!=="wand"?'<span class="note">Für das Streckdefizit bitte Wandabgleich machen.</span>':"")+
+    (S.thigh.live&&S.shank.live?"":'<span class="chip mute">1-Sensor-Modus: Oberschenkel ruhig halten</span>');
+  $("#runBtn").textContent=S.session?"Stoppen":"Messung starten";
+}
+$("#zeroBtn").addEventListener("click",()=>{
+  const th=S.thigh,sh=S.shank;
+  if(!th.live&&!sh.live){showMsg("#angleMsg","Kein Sensor liefert Daten. Erst verbinden oder den Demo-Modus einschalten.");return}
+  S.offset=wrap((th.live?th.incl:0)-(sh.live?sh.incl:0));S.zeroMethod=S.tab==="streck"?"wand":"bein";S.sign=0;
+  store.set("offset",S.offset);store.set("zeroMethod",S.zeroMethod);hideMsg("#angleMsg");renderSteps();
+});
+$("#runBtn").addEventListener("click",()=>{
+  hideMsg("#angleMsg");
+  if(S.session){finishAngle();return}
+  if(kneeRaw()==null){showMsg("#angleMsg","Kein Sensor liefert Daten. Erst verbinden oder den Demo-Modus einschalten.");return}
+  if(!S.zeroMethod){showMsg("#angleMsg","Bitte zuerst den Nullpunkt setzen.");return}
+  S.session={min:Infinity,max:-Infinity};$("#angleResult").hidden=true;renderSteps();
+});
+function finishAngle(){
+  const s=S.session;S.session=null;renderSteps();
+  if(!S.sign){showMsg("#angleMsg","Keine Beugung erkannt. Das Knie muss mindestens 15° gebeugt werden, damit die Bewegungsrichtung feststeht.");return}
+  const max=S.sign>0?s.max:-s.min,min=S.sign>0?s.min:-s.max;
+  if(S.tab==="streck"){
+    S.pendingAngle={test:"streck",value:Math.max(0,min),hyper:min<0?-min:0};
+    $("#angleResLabel").textContent=`Streckdefizit ${S.side}`;
+    $("#angleResVal").textContent=min<0?`0° (Überstreckung ${fmt(-min)}°)`:`${fmt(min)}°`;
+  }else{
+    S.pendingAngle={test:"flex_"+S.mode,value:max};
+    $("#angleResLabel").textContent=`Beugung ${S.mode} ${S.side}`;$("#angleResVal").textContent=`${fmt(max)}°`;
+  }
+  $("#angleResult").hidden=false;
+}
+$("#angleSave").addEventListener("click",()=>{const a=S.pendingAngle;if(a&&addResult(a.test,a.value,a.hyper?{hyper:a.hyper}:{})){$("#angleResult").hidden=true;S.pendingAngle=null}});
+$("#angleDiscard").addEventListener("click",()=>{$("#angleResult").hidden=true;S.pendingAngle=null});
+function resetAngle(){S.session=null;S.pendingAngle=null;$("#angleResult").hidden=true;hideMsg("#angleMsg")}
+function showMsg(sel,t){const m=$(sel);m.textContent=t;m.hidden=false}
+function hideMsg(sel){$(sel).hidden=true}
+
+/* Goniometer zeichnen */
+const SVGNS="http://www.w3.org/2000/svg";
+const CX=170,CY=95,RA=112;
+function pt(deg,r){const a=deg/R2D;return [CX+r*Math.cos(a),CY+r*Math.sin(a)]}
+function buildDial(){
+  const svg=$("#dial");let h="";
+  const [ax,ay]=pt(-10,RA),[bx,by]=pt(150,RA);
+  h+=`<path d="M${ax} ${ay} A${RA} ${RA} 0 0 1 ${bx} ${by}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>`;
+  h+=`<path id="arcFill" fill="none" stroke="var(--shank)" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/>`;
+  for(let d=-10;d<=150;d+=10){const big=d%30===0,[x1,y1]=pt(d,RA+8),[x2,y2]=pt(d,RA+(big?17:13));
+    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted)" stroke-width="${big?1.6:1}"/>`;
+    if(big){const [tx,ty]=pt(d,RA+30);h+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--muted)">${d}°</text>`}}
+  h+=`<line x1="${CX}" y1="${CY}" x2="${CX-140}" y2="${CY}" stroke="var(--thigh)" stroke-width="14" stroke-linecap="round"/>`;
+  h+=`<text x="${CX-130}" y="${CY-14}" font-family="var(--f-display)" font-size="12" font-weight="600" letter-spacing=".08em" fill="var(--thigh)">OBERSCHENKEL</text>`;
+  h+=`<path id="maxMark" fill="var(--ink)" d=""/>`;
+  h+=`<line id="shankLine" x1="${CX}" y1="${CY}" x2="${CX+125}" y2="${CY}" stroke="var(--shank)" stroke-width="14" stroke-linecap="round"/>`;
+  h+=`<circle cx="${CX}" cy="${CY}" r="11" fill="var(--surface)" stroke="var(--ink)" stroke-width="3"/>`;
+  svg.innerHTML=h;
+}
+function drawDial(angle,maxA){
+  const a=angle==null?0:Math.max(-10,Math.min(150,angle));
+  const [x,y]=pt(a,125);const l=$("#shankLine");l.setAttribute("x2",x);l.setAttribute("y2",y);l.setAttribute("stroke-opacity",angle==null?.25:1);
+  const f=$("#arcFill");
+  if(angle==null||a<=0)f.setAttribute("d","");else{const [sx,sy]=pt(0,RA),[ex,ey]=pt(a,RA);f.setAttribute("d",`M${sx} ${sy} A${RA} ${RA} 0 ${a>180?1:0} 1 ${ex} ${ey}`)}
+  const m=$("#maxMark");
+  if(maxA==null||!isFinite(maxA))m.setAttribute("d","");else{const mm=Math.max(-10,Math.min(150,maxA)),[p1x,p1y]=pt(mm,RA-8),[p2x,p2y]=pt(mm-3,RA-20),[p3x,p3y]=pt(mm+3,RA-20);m.setAttribute("d",`M${p1x} ${p1y}L${p2x} ${p2y}L${p3x} ${p3y}Z`)}
+}
+
+/* ---------- Sprungtests: Vertical Jump, Side Hop ---------- */
+function detectJump(mags,rate,thr=0.45){
+  let best=null,start=-1,lastLow=-1,gap=0;
+  for(let k=0;k<=mags.length;k++){
+    const low=k<mags.length&&mags[k]<thr;
+    if(low){if(start<0)start=k;lastLow=k;gap=0}
+    else if(start>=0){gap++;if(gap>2||k===mags.length){const len=lastLow-start+1;if(!best||len>best.len)best={start,end:lastLow,len};start=-1;gap=0}}
+  }
+  if(!best)return {error:"Keine Flugphase gefunden. Bitte richtig abspringen und auf demselben Bein landen."};
+  const t=best.len/rate;
+  if(t<0.12)return {error:"Flugphase zu kurz (unter 0,12 s). Bitte noch einmal springen."};
+  if(t>1.0)return {error:"Flugphase unplausibel lang. Saß der Sensor locker?"};
+  return {...best,t,h:9.81*t*t/8*100};
+}
+function countHops(mags,rate,thr=1.8,low=0.7){
+  const peaks=[],refr=Math.round(0.18*rate);let armed=false,last=-1e9;
+  for(let i=0;i<mags.length;i++){const v=mags[i];if(v<low)armed=true;else if(armed&&v>thr&&i-last>refr){peaks.push(i);last=i;armed=false}}
+  return peaks;
+}
+function jumpSensor(){return S.shank.live?S.shank:S.thigh.live?S.thigh:null}
+let audioCtx=null;
+function beep(f,ms){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;g.gain.value=0.15;o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+ms/1000)}catch(e){}}
+const NO_DATA="Kein Sensor liefert Daten. Erst verbinden oder den Demo-Modus einschalten.";
+function startRec(kind){
+  const msg=kind==="jump"?"#jumpMsg":"#hopMsg";hideMsg(msg);
+  const s=jumpSensor();if(!s){showMsg(msg,NO_DATA);return}
+  if(S.rec)return;
+  const inj=curPatient()&&curPatient().injured===S.side;
+  demoTf=(inj?0.36:0.43)+(Math.random()-0.5)*0.03;demoHopP=(inj?0.86:0.66)+(Math.random()-0.5)*0.04;
+  const dur=kind==="jump"?6:30;
+  S.rec={kind,sensor:s,mags:[],start:performance.now(),dur};
+  s.onSample=x=>{if(S.rec)S.rec.mags.push(x.mag)};
+  $(kind==="jump"?"#jumpBtn":"#hopBtn").disabled=true;
+  if(kind==="hop"){beep(880,250);S.pendingHop=null;renderHopResult()}
+  const tick=()=>{
+    if(!S.rec)return;const el=(performance.now()-S.rec.start)/1000,rate=S.rec.mags.length/Math.max(el,0.1);
+    if(kind==="jump"){$("#jumpStatus").textContent=el<dur?`Aufnahme läuft · noch ${fmt(dur-el,1)} s · jetzt springen`:"Werte aus…";drawTrace("#jumpChart",S.rec.mags,rate,dur,{})}
+    else{const pk=countHops(S.rec.mags,rate);$("#hopCount").textContent=pk.length;$("#hopTime").textContent=el<dur?`noch ${Math.ceil(dur-el)} s`:"fertig";drawTrace("#hopChart",S.rec.mags,rate,dur,{peaks:pk})}
+    if(el<dur)requestAnimationFrame(tick);else stopRec();
+  };
+  requestAnimationFrame(tick);
+}
+function stopRec(){
+  const r=S.rec;S.rec=null;r.sensor.onSample=null;
+  const el=(performance.now()-r.start)/1000,rate=r.mags.length/el,mags=r.mags.slice(0,Math.round(rate*r.dur));
+  const slow=rate<40?`Der Sensor sendet nur ${fmt(rate)} Hz. Für genaue Ergebnisse sind mindestens 50 Hz nötig. Sensor einmal trennen und neu verbinden.`:null;
+  if(r.kind==="jump"){
+    $("#jumpBtn").disabled=false;const res=detectJump(mags,rate);
+    $("#jumpStatus").textContent=`${mags.length} Messpunkte · ${fmt(rate)} Hz`;
+    S.lastJump={mags,rate,res};drawJump();
+    if(slow)showMsg("#jumpMsg",slow);
+    if(res.error){showMsg("#jumpMsg",res.error);return}
+    S.attempts.push({t:res.t,h:res.h,saved:false});renderAttempts();
+  }else{
+    beep(520,500);$("#hopBtn").disabled=false;const pk=countHops(mags,rate);
+    S.lastHop={mags,rate,peaks:pk};drawHop();$("#hopTime").textContent="fertig";
+    $("#hopStatus").textContent=`${mags.length} Messpunkte · ${fmt(rate)} Hz`;
+    if(slow)showMsg("#hopMsg",slow);
+    S.pendingHop={count:pk.length,corr:0};renderHopResult();
+  }
+}
+$("#jumpBtn").addEventListener("click",()=>startRec("jump"));
+$("#hopBtn").addEventListener("click",()=>startRec("hop"));
+function renderHopResult(){
+  const h=S.pendingHop;$("#hopResult").hidden=!h;if(!h)return;
+  const n=Math.max(0,h.count+h.corr);
+  $("#hopResLabel").textContent=`Side Hop ${S.side}`;$("#hopResVal").textContent=`${n} Sprünge`;
+  $("#hopCorr").textContent=h.corr?(h.corr>0?"+":"−")+Math.abs(h.corr):"±0";$("#hopCount").textContent=n;
+}
+$("#hopMinus").addEventListener("click",()=>{if(S.pendingHop){S.pendingHop.corr--;renderHopResult()}});
+$("#hopPlus").addEventListener("click",()=>{if(S.pendingHop){S.pendingHop.corr++;renderHopResult()}});
+$("#hopSave").addEventListener("click",()=>{const h=S.pendingHop;if(h&&addResult("sidehop",Math.max(0,h.count+h.corr),{counted:h.count})){S.pendingHop=null;renderHopResult()}});
+$("#hopDiscard").addEventListener("click",()=>{S.pendingHop=null;renderHopResult();$("#hopCount").textContent="–"});
+function renderAttempts(){
+  $("#attempts").innerHTML=S.attempts.map((a,i)=>`<div class="attempt"><span><span class="label">Versuch ${i+1} · ${S.side}</span><br><span class="num" style="font-size:20px">${fmt(a.h,1)} cm</span> <span class="note">Flugzeit ${fmt(a.t,3)} s</span></span>${a.saved?'<span class="chip ok">gespeichert</span>':`<button class="btn small primary" data-att="${i}" type="button">Speichern</button>`}</div>`).join("");
+}
+$("#attempts").addEventListener("click",e=>{const b=e.target.closest("[data-att]");if(!b)return;const a=S.attempts[+b.dataset.att];if(addResult("jump",a.h,{flight:Math.round(a.t*1000)/1000})){a.saved=true;renderAttempts()}});
+function cssVar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function drawJump(){const j=S.lastJump;drawTrace("#jumpChart",j?j.mags:[],j?j.rate:100,6,{flight:j&&j.res})}
+function drawHop(){const j=S.lastHop;drawTrace("#hopChart",j?j.mags:[],j?j.rate:100,30,{peaks:j?j.peaks:null})}
+function drawTrace(sel,mags,rate,dur,o){
+  const c=$(sel),dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  c.width=w*dpr;c.height=h*dpr;const g=c.getContext("2d");g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+  const pl=34,pr=8,pt_=14,pb=22,maxG=4,X=i=>pl+(i/(rate*dur))*(w-pl-pr),Y=v=>pt_+(1-Math.min(v,maxG)/maxG)*(h-pt_-pb);
+  g.font=`11px ${cssVar("--f-mono")}`;g.fillStyle=cssVar("--muted");g.strokeStyle=cssVar("--line");g.lineWidth=1;
+  for(let v=0;v<=4;v++){g.beginPath();g.moveTo(pl,Y(v));g.lineTo(w-pr,Y(v));g.stroke();g.fillText(v+" g",4,Y(v)+4)}
+  const step=dur<=6?1:5;for(let s=0;s<=dur;s+=step)g.fillText(s+" s",Math.min(X(s*rate)-6,w-26),h-6);
+  const fl=o.flight;
+  if(fl&&!fl.error){g.fillStyle=cssVar("--ok-bg");g.fillRect(X(fl.start),pt_,X(fl.end+1)-X(fl.start),h-pt_-pb);g.fillStyle=cssVar("--ok");g.fillText(`Flug ${fmt(fl.t,2)} s`,X(fl.start)+4,pt_+14)}
+  if(!mags.length){g.fillStyle=cssVar("--muted");g.fillText("Noch keine Aufnahme",pl+10,h/2);return}
+  g.strokeStyle=cssVar("--shank");g.lineWidth=dur>6?1.1:1.8;g.beginPath();mags.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke();
+  if(o.peaks){g.fillStyle=cssVar("--ok");o.peaks.forEach(i=>{g.beginPath();g.arc(X(i),pt_-6,2.6,0,7);g.fill()})}
+}
+window.addEventListener("resize",()=>{if(S.tab==="jump")drawJump();if(S.tab==="hop")drawHop()});
+
+/* ---------- Y-Balance ---------- */
+const num=id=>parseFloat(String($("#"+id).value).replace(",","."));
+function ybVals(){return {ll:num("ybLL"),ant:num("ybAnt"),pm:num("ybPM"),pl:num("ybPL")}}
+function ybComp(v){return [v.ll,v.ant,v.pm,v.pl].every(x=>x>0)?(v.ant+v.pm+v.pl)/(3*v.ll)*100:null}
+function fillYB(){const p=curPatient();$("#ybLL").value=p&&p.legLen&&p.legLen[S.side]?String(p.legLen[S.side]).replace(".",","):"";["ybAnt","ybPM","ybPL"].forEach(id=>$("#"+id).value="");renderYB()}
+function renderYB(){
+  const v=ybVals(),c=ybComp(v);$("#ybComp").textContent=c==null?"–":fmt(c,1)+" %";
+  const p=curPatient();if(!p){$("#ybRisk").innerHTML="";return}
+  const d={links:latestYB(p,"links"),rechts:latestYB(p,"rechts")};
+  if(c!=null)d[S.side]={comp:c,ant:v.ant,pm:v.pm,pl:v.pl,live:true};
+  $("#ybRisk").innerHTML=riskHTML(ybRisk(p,d),p);
+}
+
+/* Sportartspezifische Bewertung. Quellen: Butler 2013, Plisky 2006/2009, Smith 2015, Gonell 2015, Chimera 2015, Plisky 2021 (Meta-Analyse) */
+const GEN_CUT={high:89,mid:94};
+const SPORTS=[
+  {id:"allg",name:"Allgemein / andere Sportart"},
+  {id:"fussball",name:"Fußball",norm:{w:[102,6,"Fußballerinnen NCAA Division I, n = 28 (Chimera 2015)"],m:[107.5,3.5,"College-Fußballer, n = 15 (Plisky 2009)"]},
+    asym:[{dir:"pm",label:"Asymmetrie posteromedial",cm:4,src:"ab 4 cm 3,9-fach erhöhtes Verletzungsrisiko bei Fußballern (Gonell 2015)"}]},
+  {id:"handball",name:"Handball"},
+  {id:"basketball",name:"Basketball",cut:{high:94,incl:true,elite:98,src:"Plisky 2006, Highschool-Basketball, gemessen mit dem modifizierten Star Excursion Balance Test",
+    note:"Unter dieser Grenze 3-fach erhöhtes Verletzungsrisiko.",noteW:"Bei Spielerinnen unter dieser Grenze 6,5-fach erhöhtes Verletzungsrisiko."},
+    norm:{w:[98.4,8.2,"Highschool-Spielerinnen, n = 235 gesamt (Plisky 2006, modifizierter SEBT)"],m:[103,8,"Highschool-Spieler, n = 235 gesamt (Plisky 2006, modifizierter SEBT)"]},antSrc:", im Basketball 2,7-fach (Plisky 2006)"},
+  {id:"volleyball",name:"Volleyball",norm:{w:[99,8,"Volleyballerinnen NCAA Division I, n = 8 (Chimera 2015)"]}},
+  {id:"football",name:"American Football",cut:{high:89.6,elite:96,src:"Butler 2013, College-Football",note:"Unter dieser Grenze 3,5-fach erhöhtes Risiko für Verletzungen ohne Gegnerkontakt."},
+    norm:{m:[102,7,"Footballer NCAA Division I, n = 69 (Chimera 2015)"]}},
+  {id:"eishockey",name:"Eishockey",elite:95,eliteNote:"Über 95 % liegt das typische Niveau von Profispielern."},
+  {id:"tennis",name:"Tennis",norm:{w:[99,6,"Tennisspielerinnen NCAA Division I, n = 5 (Chimera 2015)"],m:[107,5,"Tennisspieler NCAA Division I, n = 5 (Chimera 2015)"]}},
+  {id:"laufen",name:"Laufsport",norm:{w:[99,5,"Crossläuferinnen NCAA Division I, n = 17 (Chimera 2015)"],m:[101,12,"Crossläufer NCAA Division I, n = 13 (Chimera 2015)"]}},
+  {id:"ski",name:"Ski alpin"},
+  {id:"kampfsport",name:"Kampfsport (z. B. Muay Thai)"}
+];
+const sportOf=p=>SPORTS.find(x=>x.id===(p&&p.sport))||SPORTS[0];
+function latestYB(p,side){
+  const rs=p.results.filter(r=>r.test==="ybal"&&r.side===side);if(!rs.length)return null;
+  const r=rs.reduce((a,b)=>b.date>=a.date?b:a);return {comp:r.value,ant:r.ant,pm:r.pm,pl:r.pl,date:r.date};
+}
+const LV={mute:-1,ok:0,warn:1,crit:2};
+function ybRisk(p,d){
+  const sp=sportOf(p),items=[],sides=["links","rechts"].filter(s=>d[s]&&d[s].comp!=null);
+  if(!sides.length)return {sp,items,level:"mute"};
+  const low=Math.min(...sides.map(s=>d[s].comp)),lowSide=sides.find(s=>d[s].comp===low);
+  const vals=sides.map(s=>`${s==="links"?"L":"R"} ${fmt(d[s].comp,1)} %`).join(" · ");
+  if(sp.cut){
+    const c=sp.cut,hi=c.incl?low<=c.high:low<c.high;
+    items.push({t:"Composite Score",v:vals,cls:hi?"crit":"ok",w:hi?"Hohes Risiko":low>=c.elite?"Sehr gut":"Unauffällig",
+      src:`Grenzwert ${c.incl?"≤":"unter"} ${fmt(c.high,1)} % (${c.src}). `+(hi?(p.sex==="w"&&c.noteW?c.noteW:c.note):`Ab ${fmt(c.elite)} % sehr gutes Niveau.`)});
+  }else{
+    const cls=low<GEN_CUT.high?"crit":low<GEN_CUT.mid?"warn":"ok";
+    items.push({t:"Composite Score",v:vals,cls,w:cls==="crit"?"Hohes Risiko":cls==="warn"?"Erhöhtes Risiko":"Geringes Risiko",
+      src:`Orientierungswerte: unter 89 % hoch, 89–94 % erhöht (abgeleitet aus Football- und Basketball-Studien). Für ${sp.id==="allg"?"die meisten Sportarten":sp.name} gibt es keinen eigenen validierten Grenzwert.`+(sp.elite&&low>=sp.elite?" "+sp.eliteNote:"")});
+  }
+  if(sp.norm){
+    const n=sp.norm[p.sex];
+    if(n){const z=(low-n[0])/n[1];
+      items.push({t:"Vergleich mit Sportlern",v:`${fmt(low,1)} % vs. ${fmt(n[0],1)} ± ${fmt(n[1],1)} %`,cls:z<-1?"warn":"ok",w:z<-1?"Unter Norm":z>1?"Über Norm":"Normbereich",
+        src:`Referenz: ${n[2]}. Gewertet wird das schwächere Bein, unter Mittelwert minus 1 SD gilt als unter Norm.`})}
+    else items.push({t:"Vergleich mit Sportlern",v:"–",cls:"mute",w:"offen",src:p.sex?"Für dieses Geschlecht gibt es in dieser Sportart keine Referenzwerte.":"Geschlecht beim Patienten eintragen, dann vergleicht die App mit Sportlern derselben Sportart."});
+  }
+  if(sides.length===2){
+    const rules=[{dir:"ant",label:"Asymmetrie anterior",cm:4,src:"ab 4 cm 2,2-fach erhöhtes Verletzungsrisiko (Smith 2015)"+(sp.antSrc||"")},...(sp.asym||[])];
+    for(const r of rules){
+      const a=d.links[r.dir],b=d.rechts[r.dir];
+      if(a==null||b==null){items.push({t:r.label,v:"–",cls:"mute",w:"offen",src:"Für die ältere Messung fehlen die Einzelrichtungen. Bitte erneut messen."});continue}
+      const df=Math.abs(a-b),hi=df>=r.cm;
+      items.push({t:r.label,v:`L ${fmt(a,1)} · R ${fmt(b,1)} cm · Δ ${fmt(df,1)} cm`,cls:hi?"crit":"ok",w:hi?"Hohes Risiko":"Unauffällig",
+        src:r.src.charAt(0).toUpperCase()+r.src.slice(1)+". Unterschiede bis etwa 3 cm liegen im Messfehler."});
+    }
+  }else items.push({t:"Seitenvergleich",v:"–",cls:"mute",w:"offen",src:`Asymmetrien werden bewertet, sobald auch das ${sides[0]==="links"?"rechte":"linke"} Bein gemessen ist.`});
+  const level=items.reduce((m,i)=>LV[i.cls]>LV[m]?i.cls:m,"mute");
+  return {sp,items,level,lowSide};
+}
+function riskHTML(r,p){
+  const sexTxt=p.sex==="w"?" · weiblich":p.sex==="m"?" · männlich":"";
+  const head=`<div class="risk-head"><div><span class="label">Y-Balance Risiko</span><h3>${esc(r.sp.name)}${sexTxt}</h3></div>`;
+  if(!r.items.length)return head+`<span class="chip mute">noch keine Messung</span></div><p class="note">Sobald Werte eingetragen sind, erscheint hier die Bewertung für ${esc(r.sp.name)}.</p>`;
+  const word={crit:"Hohes Risiko",warn:"Erhöhtes Risiko",ok:"Geringes Risiko",mute:"offen"}[r.level];
+  return head+`<span class="chip ${r.level}">Gesamt: ${word}</span></div>`+
+    r.items.map(i=>`<div class="risk-item"><span class="t">${i.t}</span><span class="chip ${i.cls}">${i.w}</span><span class="val">${i.v}</span><span class="src">${i.src}</span></div>`).join("")+
+    `<p class="note">Der Y-Balance-Test allein sagt Verletzungen nur begrenzt vorher (Plisky 2021, Meta-Analyse). Deshalb immer zusammen mit Sprungtests und Klinik bewerten.</p>`;
+}
+["ybLL","ybAnt","ybPM","ybPL"].forEach(id=>$("#"+id).addEventListener("input",()=>{
+  if(id==="ybLL"){const p=curPatient(),v=num("ybLL");if(p&&v>0){p.legLen={...(p.legLen||{}),[S.side]:v};save()}}
+  renderYB();
+}));
+$("#ybSave").addEventListener("click",()=>{
+  hideMsg("#ybMsg");const v=ybVals(),c=ybComp(v);
+  if(c==null){showMsg("#ybMsg","Bitte Beinlänge und alle drei Richtungen in cm eintragen.");return}
+  if(addResult("ybal",c,{ant:v.ant,pm:v.pm,pl:v.pl,ll:v.ll})){addResult("ybal_ant",v.ant);fillYB();$("#ybSaved").hidden=false;setTimeout(()=>$("#ybSaved").hidden=true,2500)}
+});
+
+/* ---------- Valgus: Sensor + Kamera (Testphase) ---------- */
+/* Studienbezug: Collings 2022, MSSE 54(8). Single-Leg Triple Vertical Hop, 2D-Valgus (+) / Varus (−).
+   Verletzte +1,5 ± 5,8°, Unverletzte −2,6 ± 7,2°. Über 0° lag das vorhergesagte Risiko über dem Basisrisiko. */
+const sg=(v,d=1)=>v==null||isNaN(v)?"–":(v>0?"+":"")+fmt(v,d);
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const r1=v=>v==null||isNaN(v)?null:Math.round(v*10)/10;
+S.vZero=store.get("vZero",null);S.vSign=store.get("vSign",1);S.demoV=-2;S.demoJit=[0,0,0];
+const V={stream:null,rec:null,chunks:[],mime:"",t0v:null,url:null,dur:0,data:null,cur:-1,pts:[],fps:30,view:"vorn",synced:false,tv:0,drag:-1};
+function valgusRaw(){
+  const th=S.thigh,sh=S.shank;if(!th.live&&!sh.live)return null;
+  const z=S.vZero||{th:0,sh:0};
+  return S.vSign*((th.live?th.front-z.th:0)-(sh.live?sh.front-z.sh:0));
+}
+function demoTripleMag(t){for(let k=0;k<3;k++){const d=t-(1+k*0.85);if(d>=0&&d<0.85)return d<0.18?1.9:d<0.5?0.07:d<0.58?3:1.25}return 1}
+function demoValgus(t){for(let k=0;k<3;k++){const d=t-(1.5+k*0.85);if(d>=0&&d<0.35)return (S.demoV+S.demoJit[k])*Math.sin(Math.PI*d/0.35)}return 0}
+function findFlights(mags,rate,thr=0.45){
+  const out=[];let start=-1,lastLow=-1,gap=0;
+  for(let k=0;k<=mags.length;k++){
+    const low=k<mags.length&&mags[k]<thr;
+    if(low){if(start<0)start=k;lastLow=k;gap=0}
+    else if(start>=0){gap++;if(gap>2||k===mags.length){if((lastLow-start+1)/rate>=0.12)out.push({start,end:lastLow});start=-1;gap=0}}
+  }
+  return out;
+}
+function renderVZero(){
+  $("#vZeroInfo").innerHTML=S.vZero?'<span class="chip ok">Neutral gesetzt</span>':'<span class="chip warn">Neutral fehlt</span>';
+  $("#vStep1").classList.toggle("done",!!S.vZero);
+  $("#vFlip").textContent=S.vSign>0?"Vorzeichen umkehren":"Vorzeichen umkehren (aktiv)";
+}
+$("#vZeroBtn").addEventListener("click",()=>{
+  const th=S.thigh,sh=S.shank;hideMsg("#vMsg");
+  if(!th.live&&!sh.live){showMsg("#vMsg",NO_DATA);return}
+  if(!th.live||!sh.live)showMsg("#vMsg","Für den Valguswinkel werden beide Sensoren gebraucht. Mit einem Sensor misst die App nur die Neigung des Segments.");
+  S.vZero={th:th.live?th.front:0,sh:sh.live?sh.front:0};store.set("vZero",S.vZero);renderVZero();
+});
+$("#vFlip").addEventListener("click",()=>{S.vSign*=-1;store.set("vSign",S.vSign);renderVZero()});
+segBind("#vViewSeg",v=>{V.view=v;if(V.cur>=0){drawFrame();renderFPPA()}});
+
+/* Kamera */
+const camHelp=()=>inFrame?" In der Vorschau ist die Kamera gesperrt. Öffne die App direkt im Browser.":"";
+async function camToggle(){
+  hideMsg("#vMsg");
+  if(V.stream){camOff();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showMsg("#vMsg","Dieser Browser gibt keinen Kamerazugriff frei."+camHelp());return}
+  try{
+    V.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false});
+    const tr=V.stream.getVideoTracks()[0],st=tr&&tr.getSettings?tr.getSettings():{};V.fps=st.frameRate||30;
+    const pv=$("#vPreview");pv.srcObject=V.stream;pv.hidden=false;$("#vFrameWrap").hidden=true;try{await pv.play()}catch(e){}
+  }catch(e){V.stream=null;showMsg("#vMsg","Kamera nicht verfügbar ("+((e&&(e.message||e.name))||"unbekannter Fehler")+")."+camHelp())}
+  renderVCam();
+}
+function camOff(){if(V.stream){V.stream.getTracks().forEach(t=>t.stop());V.stream=null}$("#vPreview").hidden=true;renderVCam()}
+function renderVCam(){$("#vCamBtn").textContent=V.stream?"Kamera ausschalten":"Kamera einschalten";$("#vCamBtn").classList.toggle("primary",!V.stream&&false)}
+$("#vCamBtn").addEventListener("click",camToggle);
+
+/* Aufnahme */
+function startValgus(){
+  hideMsg("#vMsg");
+  const s=jumpSensor();if(!s){showMsg("#vMsg",NO_DATA);return}
+  if(S.rec)return;
+  const inj=curPatient()&&curPatient().injured===S.side;S.demoV=inj?5:-2;S.demoJit=[0,0,0].map(()=>(Math.random()-0.5)*3);
+  resetValgusData(true);
+  V.t0v=null;V.chunks=[];V.rec=null;V.synced=false;
+  if(V.stream&&window.MediaRecorder){
+    const mime=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm","video/mp4"].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})||"";
+    try{
+      V.rec=new MediaRecorder(V.stream,mime?{mimeType:mime,videoBitsPerSecond:6e6}:{});V.mime=V.rec.mimeType||mime;
+      V.rec.ondataavailable=e=>{if(e.data&&e.data.size)V.chunks.push(e.data)};
+      V.rec.onstart=()=>{V.t0v=performance.now()};
+      V.rec.start();
+    }catch(e){V.rec=null;showMsg("#vMsg","Videoaufnahme konnte nicht starten. Es wird nur mit den Sensoren gemessen.")}
+  }
+  const dur=8;
+  S.rec={kind:"valgus",sensor:s,samples:[],start:performance.now(),dur};
+  s.onSample=x=>{if(S.rec)S.rec.samples.push({mag:x.mag,v:valgusRaw(),k:kneeRaw()})};
+  $("#vRecBtn").disabled=true;beep(880,250);
+  const tick=()=>{
+    if(!S.rec)return;const el=(performance.now()-S.rec.start)/1000;
+    $("#vStatus").textContent=el<dur?`Aufnahme läuft · noch ${fmt(dur-el,1)} s · jetzt dreimal springen`:"Werte aus…";
+    drawValgus(S.rec.samples,S.rec.samples.length/Math.max(el,0.1),[]);
+    if(el<dur)requestAnimationFrame(tick);else stopValgus();
+  };
+  requestAnimationFrame(tick);
+}
+function stopValgus(){
+  const r=S.rec;S.rec=null;r.sensor.onSample=null;beep(520,500);$("#vRecBtn").disabled=false;
+  const el=(performance.now()-r.start)/1000,n=r.samples.length,rate=n/Math.max(el,0.1);
+  r.samples.forEach((x,i)=>x.t=r.start+i*1000/rate);
+  const mags=r.samples.map(x=>x.mag),fl=findFlights(mags,rate),lands=[];
+  fl.forEach((f,j)=>{
+    const i0=f.end+1;if(i0>=n)return;
+    const next=fl[j+1]?fl[j+1].start:n,lim=Math.min(next,i0+Math.round(0.4*rate),n);
+    let i1=Math.min(i0+Math.round(0.25*rate),lim-1);
+    const k0=r.samples[i0].k;
+    if(k0!=null){let best=-1;for(let i=i0;i<lim;i++){const k=r.samples[i].k;if(k==null)continue;const d=Math.abs(k-k0);if(d>best){best=d;i1=i}}}
+    if(i1<=i0)i1=Math.min(i0+1,n-1);
+    const vs=r.samples.slice(i0,i1+1).map(x=>x.v).filter(v=>v!=null);if(!vs.length)return;
+    lands.push({i0,i1,iFrame:i1,sWin:mean(vs),sPeak:Math.max(...vs),sFrame:r.samples[i1].v,video:null,pts:null,tv:null});
+  });
+  V.data={samples:r.samples,rate,lands,start:r.start,dur:r.dur,manual:false};
+  $("#vStatus").textContent=`${n} Messpunkte · ${fmt(rate)} Hz · ${lands.length} Landungen erkannt`;
+  if(rate<40)showMsg("#vMsg",`Der Sensor sendet nur ${fmt(rate)} Hz. Für genaue Ergebnisse sind mindestens 50 Hz nötig.`);
+  else if(!lands.length)showMsg("#vMsg","Keine Landung erkannt. Bitte richtig abspringen und auf demselben Bein landen.");
+  else if(lands.length<3)showMsg("#vMsg",`Nur ${lands.length} von 3 Landungen erkannt. Du kannst den Durchgang trotzdem speichern oder wiederholen.`);
+  if(V.rec&&V.rec.state!=="inactive"){V.rec.onstop=finishVideo;V.rec.stop()}
+  drawValgus(r.samples,rate,lands);renderLandings();
+}
+function finishVideo(){
+  const blob=new Blob(V.chunks,{type:V.mime||"video/webm"});
+  if(V.url)URL.revokeObjectURL(V.url);V.url=URL.createObjectURL(blob);V.synced=V.t0v!=null;V.rec=null;
+  loadReviewVideo().then(()=>{if(V.data&&V.data.lands.length)openLanding(0)});
+}
+$("#vRecBtn").addEventListener("click",startValgus);
+$("#vFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value="";hideMsg("#vMsg");
+  if(V.url)URL.revokeObjectURL(V.url);V.url=URL.createObjectURL(f);V.synced=false;
+  if(!V.data||!V.data.lands.length)V.data={samples:[],rate:100,lands:[1,2,3].map(()=>({sWin:null,sPeak:null,sFrame:null,video:null,pts:null,tv:null})),manual:true};
+  else showMsg("#vMsg","Geladene Videos sind nicht mit den Sensoren synchron. Die Landungen musst du im Video selbst suchen, der Vergleich nutzt sie nicht.");
+  await loadReviewVideo();openLanding(0);
+});
+
+/* Video-Auswertung */
+async function loadReviewVideo(){
+  const v=$("#vReview");v.src=V.url;
+  await new Promise(res=>{v.onloadeddata=res;v.onerror=res;setTimeout(res,4000)});
+  if(!isFinite(v.duration)){await new Promise(res=>{v.ontimeupdate=()=>{v.ontimeupdate=null;res()};v.currentTime=1e101;setTimeout(res,2000)})}
+  V.dur=isFinite(v.duration)?v.duration:0;
+}
+function seekVideo(t){
+  const v=$("#vReview");
+  return new Promise(res=>{let ok=false;const done=()=>{if(ok)return;ok=true;v.removeEventListener("seeked",done);res()};
+    v.addEventListener("seeked",done);v.currentTime=Math.max(0,V.dur?Math.min(t,V.dur-0.01):t);setTimeout(done,1500)});
+}
+function sensorAt(tv){
+  const d=V.data;if(!V.synced||!d||!d.samples.length)return null;
+  const tt=V.t0v+tv*1000;let best=null,bd=Infinity;
+  for(const s of d.samples){const dd=Math.abs(s.t-tt);if(dd<bd){bd=dd;best=s}}
+  return bd<60?best.v:null;
+}
+async function openLanding(j){
+  const d=V.data;if(!d||!d.lands[j]||!V.url)return;
+  V.cur=j;const L=d.lands[j];V.pts=L.pts?L.pts.map(p=>({...p})):[];
+  V.tv=L.tv!=null?L.tv:(V.synced&&L.iFrame!=null?(d.samples[L.iFrame].t-V.t0v)/1000:0);
+  $("#vPreview").hidden=true;$("#vFrameWrap").hidden=false;
+  await seekVideo(V.tv);drawFrame();renderFPPA();renderLandings();
+}
+async function stepFrame(dir){if(V.cur<0)return;V.tv=Math.max(0,V.tv+dir/(V.fps||30));await seekVideo(V.tv);drawFrame();renderFPPA()}
+$("#vPrev").addEventListener("click",()=>stepFrame(-1));
+$("#vNext").addEventListener("click",()=>stepFrame(1));
+$("#vClear").addEventListener("click",()=>{V.pts=[];drawFrame();renderFPPA()});
+function fppa(P,side,view){
+  if(!P||P.length<3)return null;const [H,K,A]=P;
+  const a1=Math.atan2(H.y-K.y,H.x-K.x),a2=Math.atan2(A.y-K.y,A.x-K.x);
+  let ang=Math.abs(a1-a2)*R2D;if(ang>180)ang=360-ang;
+  const dev=180-ang,s=(A.x-H.x)*(K.y-H.y)-(A.y-H.y)*(K.x-H.x);
+  const kneeRight=s<0,medialRight=(side==="rechts")!==(view==="hinten");
+  return (kneeRight===medialRight?1:-1)*dev;
+}
+const PT_NAMES=["Hüfte","Knie","Sprunggelenk"];
+function drawFrame(){
+  const v=$("#vReview"),c=$("#vFrame");if(!v.videoWidth)return;
+  const avail=c.parentElement.clientWidth||320,maxH=Math.round(window.innerHeight*0.65);
+  let W=avail,H=Math.round(W*v.videoHeight/v.videoWidth);if(H>maxH){H=maxH;W=Math.round(H*v.videoWidth/v.videoHeight)}
+  const dpr=window.devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;c.style.width=W+"px";c.style.height=H+"px";
+  const g=c.getContext("2d"),k=W/v.videoWidth;g.setTransform(dpr*k,0,0,dpr*k,0,0);g.drawImage(v,0,0);
+  const P=V.pts,lw=3/k,col=[cssVar("--thigh"),"#FFFFFF",cssVar("--shank")];
+  g.lineWidth=lw;g.strokeStyle="rgba(255,255,255,.9)";
+  if(P.length>=2){g.beginPath();g.moveTo(P[0].x,P[0].y);g.lineTo(P[1].x,P[1].y);if(P[2])g.lineTo(P[2].x,P[2].y);g.stroke()}
+  if(P.length===3){g.setLineDash([8/k,6/k]);g.strokeStyle="rgba(255,255,255,.55)";g.beginPath();g.moveTo(P[0].x,P[0].y);g.lineTo(P[2].x,P[2].y);g.stroke();g.setLineDash([])}
+  P.forEach((p,i)=>{g.fillStyle=col[i];g.strokeStyle="#000";g.lineWidth=2/k;g.beginPath();g.arc(p.x,p.y,8/k,0,7);g.fill();g.stroke();
+    g.font=`600 ${13/k}px ${cssVar("--f-body")}`;g.fillStyle="#fff";g.strokeStyle="rgba(0,0,0,.8)";g.lineWidth=3/k;g.strokeText(PT_NAMES[i],p.x+12/k,p.y+4/k);g.fillText(PT_NAMES[i],p.x+12/k,p.y+4/k)});
+  $("#vTime").textContent=`${fmt(V.tv,2)} s`;
+}
+function renderFPPA(){
+  const a=fppa(V.pts,S.side,V.view),n=V.pts.length;
+  $("#vHint").textContent=n<3?`Tippe auf ${PT_NAMES[n]}${n===0?" (Mitte Oberschenkel auf Leistenhöhe)":n===1?" (Kniemitte)":" (Mitte zwischen den Knöcheln)"}. Punkte lassen sich verschieben.`:"Punkte bei Bedarf verschieben, dann übernehmen.";
+  $("#vAngle").textContent=a==null?"–":sg(a)+"°";
+  const s=sensorAt(V.tv);$("#vSensAt").textContent=s==null?"":`Sensor in diesem Bild: ${sg(s)}°`;
+  $("#vTake").disabled=a==null;
+}
+function canvasPt(e){const c=$("#vFrame"),r=c.getBoundingClientRect(),v=$("#vReview");return {x:(e.clientX-r.left)/r.width*v.videoWidth,y:(e.clientY-r.top)/r.height*v.videoHeight}}
+$("#vFrame").addEventListener("pointerdown",e=>{
+  if(V.cur<0)return;e.preventDefault();const p=canvasPt(e);
+  let idx=-1,bd=Infinity;V.pts.forEach((q,i)=>{const d=Math.hypot(q.x-p.x,q.y-p.y);if(d<bd){bd=d;idx=i}});
+  const v=$("#vReview"),near=v.videoWidth*0.06;
+  if(V.pts.length<3&&!(idx>=0&&bd<near)){V.pts.push(p);idx=V.pts.length-1}
+  else if(idx>=0){V.pts[idx]=p}
+  V.drag=idx;$("#vFrame").setPointerCapture(e.pointerId);drawFrame();renderFPPA();
+});
+$("#vFrame").addEventListener("pointermove",e=>{if(V.drag<0)return;V.pts[V.drag]=canvasPt(e);drawFrame();renderFPPA()});
+const endDrag=()=>{V.drag=-1};
+$("#vFrame").addEventListener("pointerup",endDrag);$("#vFrame").addEventListener("pointercancel",endDrag);
+$("#vTake").addEventListener("click",()=>{
+  const d=V.data;if(!d||V.cur<0)return;const L=d.lands[V.cur],a=fppa(V.pts,S.side,V.view);if(a==null)return;
+  L.video=a;L.pts=V.pts.map(p=>({...p}));L.tv=V.tv;L.view=V.view;
+  const s=sensorAt(V.tv);if(s!=null)L.sFrame=s;L.synced=V.synced&&s!=null;
+  const nx=d.lands.findIndex(l=>l.video==null);
+  if(nx>=0)openLanding(nx);else{renderLandings();renderFPPA()}
+});
+function renderLandings(){
+  const d=V.data,el=$("#vLands");
+  if(!d||!d.lands.length){el.innerHTML="";$("#vSum").hidden=true;return}
+  el.innerHTML=d.lands.map((l,i)=>{
+    const sens=l.sWin==null?"":`Sensor Ø ${sg(l.sWin)}° · tiefster Punkt ${sg(l.sFrame)}°`;
+    const vid=l.video==null?'<span class="note">Video: noch nicht markiert</span>':`Video ${sg(l.video)}°`+(l.synced&&l.sFrame!=null?` <span class="note">(Δ Sensor − Video ${sg(l.sFrame-l.video)}°)</span>`:"");
+    const btn=V.url?`<button class="btn small${l.video==null?" primary":""}" data-land="${i}" type="button">${l.video==null?"Markieren":"Ändern"}</button>`:"";
+    return `<div class="land${i===V.cur&&!$("#vFrameWrap").hidden?" active":""}"><span><span class="label">Landung ${i+1} · ${S.side}</span><br><span class="num">${sens}</span>${sens?"<br>":""}<span class="num">${vid}</span></span>${btn}</div>`;
+  }).join("")+(V.url||d.manual?"":`<p class="note">${V.stream?"":"Ohne Kamera wird nur der Sensorwert gespeichert."}</p>`);
+  const sw=d.lands.map(l=>l.sWin).filter(x=>x!=null),vv=d.lands.map(l=>l.video).filter(x=>x!=null);
+  $("#vSum").hidden=false;$("#vSumLabel").textContent=`Valgus ${S.side}, Mittel über ${Math.max(sw.length,vv.length)} Landungen`;
+  $("#vSumVal").textContent=[sw.length?`Sensor ${sg(mean(sw))}°`:"",vv.length?`Video ${sg(mean(vv))}°`:""].filter(Boolean).join(" · ")||"–";
+  $("#vSave").disabled=!sw.length&&!vv.length||d.saved;
+}
+$("#vLands").addEventListener("click",e=>{const b=e.target.closest("[data-land]");if(b)openLanding(+b.dataset.land)});
+function resetValgusData(keepCam){
+  V.data=null;V.cur=-1;V.pts=[];$("#vFrameWrap").hidden=true;if(V.stream)$("#vPreview").hidden=false;
+  $("#vSaved").hidden=true;if(!keepCam){hideMsg("#vMsg")}renderLandings();drawValgus([],100,[]);
+}
+$("#vDiscard").addEventListener("click",()=>resetValgusData());
+$("#vSave").addEventListener("click",()=>{
+  const d=V.data;if(!d)return;
+  const trial=Math.random().toString(36).slice(2);
+  const lands=d.lands.map((l,i)=>({n:i+1,sWin:r1(l.sWin),sPeak:r1(l.sPeak),sFrame:r1(l.sFrame),video:r1(l.video),synced:!!(l.synced&&l.video!=null&&l.sFrame!=null),view:l.view||null}));
+  const sw=d.lands.map(l=>l.sWin).filter(x=>x!=null),vv=d.lands.map(l=>l.video).filter(x=>x!=null);
+  let ok=false;
+  if(sw.length)ok=addResult("valgus_s",mean(sw),{trial,landings:lands});
+  if(vv.length)ok=addResult("valgus_v",mean(vv),sw.length?{trial,n:vv.length}:{trial,n:vv.length,landings:lands})||ok;
+  if(ok){d.saved=true;$("#vSaved").hidden=false;renderLandings();renderValgusPanels()}
+});
+function drawValgus(samples,rate,lands){
+  const c=$("#vChart");if(!c)return;const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  c.width=w*dpr;c.height=h*dpr;const g=c.getContext("2d");g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+  const dur=8,vals=samples.map(s=>s.v).filter(v=>v!=null),lim=Math.max(15,Math.ceil((Math.max(0,...vals.map(Math.abs))+2)/5)*5);
+  const pl=40,pr=8,pt_=14,pb=22,X=i=>pl+(i/(rate*dur))*(w-pl-pr),Y=v=>pt_+(1-(v+lim)/(2*lim))*(h-pt_-pb);
+  g.font=`11px ${cssVar("--f-mono")}`;g.fillStyle=cssVar("--muted");g.strokeStyle=cssVar("--line");g.lineWidth=1;
+  for(const v of [-lim,-lim/2,0,lim/2,lim]){g.beginPath();g.moveTo(pl,Y(v));g.lineTo(w-pr,Y(v));g.stroke();g.fillText((v>0?"+":"")+v+"°",2,Y(v)+4)}
+  for(let s=0;s<=dur;s+=2)g.fillText(s+" s",Math.min(X(s*rate)-6,w-26),h-6);
+  lands.forEach((l,i)=>{if(l.i0==null)return;g.fillStyle=cssVar("--warn-bg");g.fillRect(X(l.i0),pt_,Math.max(2,X(l.i1+1)-X(l.i0)),h-pt_-pb);g.fillStyle=cssVar("--warn");g.fillText("L"+(i+1),X(l.i0)+2,pt_+12)});
+  if(!samples.length){g.fillStyle=cssVar("--muted");g.fillText("Noch keine Aufnahme",pl+10,h/2-8);return}
+  g.strokeStyle=cssVar("--ink-2");g.setLineDash([3,3]);g.beginPath();g.moveTo(pl,Y(0));g.lineTo(w-pr,Y(0));g.stroke();g.setLineDash([]);
+  g.strokeStyle=cssVar("--shank");g.lineWidth=1.6;g.beginPath();let first=true;
+  samples.forEach((s,i)=>{if(s.v==null){first=true;return}const x=X(i),y=Y(Math.max(-lim,Math.min(lim,s.v)));first?g.moveTo(x,y):g.lineTo(x,y);first=false});g.stroke();
+}
+window.addEventListener("resize",()=>{if(S.tab==="valgus"){const d=V.data;drawValgus(d?d.samples:[],d?d.rate:100,d?d.lands:[]);if(V.cur>=0&&!$("#vFrameWrap").hidden)drawFrame()}});
+
+/* Bewertung + Methodenvergleich */
+function latestOf(p,test,side){const rs=p.results.filter(r=>r.test===test&&r.side===side);return rs.length?rs.reduce((a,b)=>b.date>=a.date?b:a):null}
+function sidesTxt(p,test,d,unit){return ["links","rechts"].map(s=>{const r=latestOf(p,test,s);return r?`${s==="links"?"L":"R"} ${d==="sg"?sg(r.value):fmt(r.value,d)}${unit}`:null}).filter(Boolean).join(" · ")}
+function valgusRisk(p){
+  const items=[];
+  for(const [test,isVid] of [["valgus_v",true],["valgus_s",false]]){
+    const vals=["links","rechts"].map(s=>latestOf(p,test,s)).filter(Boolean);if(!vals.length)continue;
+    const mx=Math.max(...vals.map(r=>r.value)),hi=mx>0;
+    items.push({t:isVid?"Valgus Video (Kamera)":"Valgus Sensor",v:sidesTxt(p,test,"sg","°"),cls:hi?"warn":"ok",
+      w:isVid?(hi?"Erhöhtes Risiko":"Unauffällig"):(hi?"Über 0° (Orientierung)":"Unter 0° (Orientierung)"),
+      src:isVid?"Grenzwert 0° (Collings 2022, Elite-Fußballerinnen): darüber stieg das vorhergesagte Risiko über das Basisrisiko. Verletzte im Mittel +1,5°, Unverletzte −2,6° (SD 7,2°). Messfehler der Kamera-Methode in der Studie 2–9°."
+        :"Gleicher Grenzwert, aber Sensorwerte sind noch nicht gegen die Kamera abgeglichen. Bis der Methodenvergleich genug Daten hat, nur als Orientierung nutzen."});
+  }
+  return items;
+}
+const VALGUS_FOOT="Die Studie mittelte den Winkel über die ganze Landephase. Im Video markierst du den tiefsten Punkt, dort ist der Valgus meist am größten. Unsere Videowerte fallen deshalb eher etwas höher aus. Kreuzbandrisse sagt kein Einzeltest zuverlässig voraus (Cronström 2020, Meta-Analyse).";
+function genRiskHTML(label,title,items,empty,foot){
+  const head=`<div class="risk-head"><div><span class="label">${label}</span><h3>${title}</h3></div>`;
+  if(!items.length)return head+`<span class="chip mute">noch keine Messung</span></div><p class="note">${empty}</p>`;
+  const level=items.reduce((m,i)=>LV[i.cls]>LV[m]?i.cls:m,"mute");
+  const word={crit:"Hohes Risiko",warn:"Erhöhtes Risiko",ok:"Unauffällig",mute:"Info"}[level];
+  return head+`<span class="chip ${level}">Gesamt: ${word}</span></div>`+
+    items.map(i=>`<div class="risk-item"><span class="t">${i.t}</span><span class="chip ${i.cls}">${i.w}</span><span class="val">${i.v}</span><span class="src">${i.src}</span></div>`).join("")+
+    (foot?`<p class="note">${foot}</p>`:"");
+}
+function cmpPairs(){
+  const out=[];
+  for(const p of patients){if(p.demo)continue;for(const r of p.results){if(!r.landings||r.test!=="valgus_s")continue;
+    for(const l of r.landings)if(l.synced&&l.video!=null&&l.sFrame!=null)out.push({s:l.sFrame,v:l.video})}}
+  return out;
+}
+function renderCmp(){
+  const P=cmpPairs(),n=P.length;
+  let html=`<div class="risk-head"><div><span class="label">Methodenvergleich · alle Patienten</span><h3>Sensor gegen Kamera</h3></div><span class="chip ${n>=30?"ok":"mute"}">${n} Landungen</span></div>`;
+  if(n<2){$("#vCmp").innerHTML=html+`<p class="note">Sobald synchron aufgenommene Landungen mit Sensor- und Videowert gespeichert sind, erscheinen hier mittlere Abweichung, Übereinstimmungsgrenzen und Korrelation. Für eine belastbare Aussage sind etwa 30 bis 50 Landungen von verschiedenen Patienten sinnvoll.</p>`+cmpButtons();return}
+  const d=P.map(x=>x.s-x.v),md=mean(d),sd=Math.sqrt(d.reduce((a,b)=>a+(b-md)**2,0)/(n-1));
+  const ms=mean(P.map(x=>x.s)),mv=mean(P.map(x=>x.v));
+  const cov=P.reduce((a,x)=>a+(x.s-ms)*(x.v-mv),0),vs=P.reduce((a,x)=>a+(x.s-ms)**2,0),vv=P.reduce((a,x)=>a+(x.v-mv)**2,0);
+  const r=vs&&vv?cov/Math.sqrt(vs*vv):null;
+  html+=`<div class="cmp">
+    <div class="stat"><span class="label">Mittlere Abweichung</span><div class="v">${sg(md)}°</div></div>
+    <div class="stat"><span class="label">95 % Grenzen</span><div class="v" style="font-size:17px">${sg(md-1.96*sd)}° bis ${sg(md+1.96*sd)}°</div></div>
+    <div class="stat"><span class="label">Korrelation r</span><div class="v">${r==null?"–":fmt(r,2)}</div></div></div>
+    <canvas class="chart" id="cmpChart" style="height:220px" aria-label="Streudiagramm Sensor gegen Video"></canvas>
+    <p class="note">Abweichung = Sensor (tiefster Punkt) minus Video. Liegen die 95 %-Grenzen innerhalb von etwa ±3°, reicht der Sensor für den Grenzwert 0°. Bei breiteren Grenzen ist die Kamera nötig.</p>`;
+  $("#vCmp").innerHTML=html+cmpButtons();drawCmp(P);
+}
+function cmpButtons(){return `<div class="row"><button class="btn" id="cmpCsv" type="button" ${inFrame?"disabled":""}>Valgus-Daten als CSV</button>${inFrame?'<span class="note">Export funktioniert, wenn du die App direkt im Browser öffnest.</span>':""}</div>`}
+function drawCmp(P){
+  const c=$("#cmpChart");if(!c)return;const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;
+  c.width=w*dpr;c.height=h*dpr;const g=c.getContext("2d");g.scale(dpr,dpr);
+  const all=P.flatMap(x=>[x.s,x.v]),lim=Math.max(10,Math.ceil((Math.max(...all.map(Math.abs))+2)/5)*5);
+  const pl=40,pr=10,pt_=10,pb=26,X=v=>pl+(v+lim)/(2*lim)*(w-pl-pr),Y=v=>pt_+(1-(v+lim)/(2*lim))*(h-pt_-pb);
+  g.font=`11px ${cssVar("--f-mono")}`;g.fillStyle=cssVar("--muted");g.strokeStyle=cssVar("--line");g.lineWidth=1;
+  for(const v of [-lim,0,lim]){g.beginPath();g.moveTo(X(v),pt_);g.lineTo(X(v),h-pb);g.stroke();g.beginPath();g.moveTo(pl,Y(v));g.lineTo(w-pr,Y(v));g.stroke();g.fillText((v>0?"+":"")+v+"°",2,Y(v)+4);g.fillText((v>0?"+":"")+v+"°",X(v)-10,h-12)}
+  g.fillText("Video →",w-pr-56,h-1);g.save();g.translate(11,pt_+50);g.restore();
+  g.strokeStyle=cssVar("--ink-2");g.setLineDash([4,4]);g.beginPath();g.moveTo(X(-lim),Y(-lim));g.lineTo(X(lim),Y(lim));g.stroke();g.setLineDash([]);
+  g.fillStyle=cssVar("--shank");P.forEach(x=>{g.beginPath();g.arc(X(x.v),Y(x.s),3.5,0,7);g.fill()});
+  g.fillStyle=cssVar("--muted");g.fillText("↑ Sensor",pl+4,pt_+10);
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#cmpCsv"))return;
+  const rows=[["Patient","Datum","Seite","Durchgang","Landung","Sensor_Mittel_Landephase","Sensor_Peak","Sensor_tiefster_Punkt","Video","synchron","Kamera"]];
+  for(const p of patients){if(p.demo)continue;for(const r of p.results){if(!r.landings)continue;
+    for(const l of r.landings)rows.push([p.name,r.date,r.side,r.trial||"",l.n,l.sWin,l.sPeak,l.sFrame,l.video,l.synced?"ja":"nein",l.view||""])}}
+  const csv=rows.map(r=>r.map(x=>x==null?"":String(x).replace(".",",")).map(x=>/[;"\n]/.test(x)?`"${x.replace(/"/g,'""')}"`:x).join(";")).join("\n");
+  const blob=new Blob(["﻿"+csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=`valgus-vergleich-${today()}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+});
+function renderValgusPanels(){
+  const p=curPatient();
+  $("#vRisk").innerHTML=p?genRiskHTML("Valgus Risiko","Single-Leg Triple Vertical Hop",valgusRisk(p),"Nach dem ersten gespeicherten Durchgang erscheint hier die Bewertung.",VALGUS_FOOT):"";
+  renderCmp();
+}
+
+/* ---------- Kraft (Meloq oder Gerät, manuelle Eingabe) ---------- */
+/* Khayambashi 2016: Hüftabduktion < 35,4 % KG. Collings 2022: Add/Abd-Quotient < 0,97 über Basisrisiko (Verletzte 0,93, Unverletzte 1,01).
+   H/Q: nur Info (Review J Sport Health Sci 2023: sehr begrenzte Evidenz). */
+const kVal=id=>{const v=num(id);if(!(v>0))return null;return $("#kUnit").value==="N"?v/9.81:v};
+function kraftNow(){
+  const p=curPatient(),mass=num("kMass"),abd=kVal("kAbd"),add=kVal("kAdd"),abd2=kVal("kAbd2"),ham=kVal("kHam"),quad=kVal("kQuad");
+  return {mass:mass>0?mass:null,abd,add,abd2,ham,quad,
+    pct:abd&&mass>0?abd/mass*100:null,ratio:add&&abd2?add/abd2:null,hq:ham&&quad?ham/quad:null};
+}
+function kraftRisk(p,live){
+  const items=[],side=S.side,get=(test,s)=>{if(live&&s===side){const v=test==="hip_abd"?live.pct:test==="hip_addabd"?live.ratio:live.hq;if(v!=null)return {value:v}}return latestOf(p,test,s)};
+  const txt=(test,d,unit)=>["links","rechts"].map(s=>{const r=get(test,s);return r?`${s==="links"?"L":"R"} ${fmt(r.value,d)}${unit}`:null}).filter(Boolean).join(" · ");
+  const vals=test=>["links","rechts"].map(s=>get(test,s)).filter(Boolean).map(r=>r.value);
+  let v=vals("hip_abd");
+  if(v.length){const lo=Math.min(...v)<35.4;items.push({t:"Hüftabduktion (Seitlage)",v:txt("hip_abd",1," % KG"),cls:lo?"crit":"ok",w:lo?"Hohes Risiko":"Unauffällig",
+    src:"Grenzwert unter 35,4 % des Körpergewichts (Khayambashi 2016, 501 Athleten). In einer großen norwegischen Kohorte von Elitespielerinnen gab es keinen Zusammenhang (Steffen 2016)."})}
+  v=vals("hip_addabd");
+  if(v.length){const lo=Math.min(...v)<0.97;items.push({t:"Adduktoren/Abduktoren (Rückenlage)",v:txt("hip_addabd",2,""),cls:lo?"warn":"ok",w:lo?"Erhöhtes Risiko":"Unauffällig",
+    src:"Unter 0,97 lag das vorhergesagte Risiko über dem Basisrisiko. Verletzte im Mittel 0,93, Unverletzte 1,01 (Collings 2022, Elite-Fußballerinnen, gemessen an den Knöcheln)."})}
+  v=vals("hq");
+  if(v.length)items.push({t:"Hamstrings/Quadrizeps",v:txt("hq",2,""),cls:"mute",w:"Info",
+    src:"Kein Grenzwert: Der H/Q-Quotient ist als eigenständiger Risikofaktor kaum belegt (systematischer Review 2023). Zur Verlaufsdokumentation, nur bei gleicher Position und gleichem Gerät vergleichbar."});
+  return items;
+}
+function renderKraft(){
+  const k=kraftNow(),p=curPatient();
+  $("#kAbdRes").textContent=k.pct==null?(k.abd&&!k.mass?"Körpergewicht fehlt":"–"):fmt(k.pct,1)+" %";
+  $("#kAddRes").textContent=k.ratio==null?"–":fmt(k.ratio,2);
+  $("#kHqRes").textContent=k.hq==null?"–":fmt(k.hq,2);
+  $$(".kU").forEach(e=>e.textContent=$("#kUnit").value);
+  $("#kRisk").innerHTML=p?genRiskHTML("Kraft Risiko","Hüfte und Oberschenkel",kraftRisk(p,k),"Sobald Werte eingetragen sind, erscheint hier die Bewertung.","Werte zeigen Zusammenhänge auf Gruppenebene. Kraftwerte allein sagen eine Ruptur beim Einzelnen nicht sicher voraus."):"";
+}
+function fillKraft(){
+  const p=curPatient();$("#kMass").value=p&&p.mass?String(p.mass).replace(".",","):"";
+  ["kAbd","kAdd","kAbd2","kHam","kQuad"].forEach(id=>$("#"+id).value="");$("#kSaved").hidden=true;hideMsg("#kMsg");renderKraft();
+}
+["kMass","kAbd","kAdd","kAbd2","kHam","kQuad"].forEach(id=>$("#"+id).addEventListener("input",()=>{
+  if(id==="kMass"){const p=curPatient(),v=num("kMass");if(p&&v>0){p.mass=v;save()}}
+  renderKraft();
+}));
+$("#kUnit").addEventListener("change",()=>{store.set("kUnit",$("#kUnit").value);renderKraft()});
+$("#kUnit").value=store.get("kUnit","kg");
+$("#kSave").addEventListener("click",()=>{
+  hideMsg("#kMsg");const k=kraftNow();
+  if(k.abd&&!k.mass){showMsg("#kMsg","Für die Hüftabduktion bitte das Körpergewicht eintragen.");return}
+  if(k.pct==null&&k.ratio==null&&k.hq==null&&!k.quad&&!k.ham){showMsg("#kMsg","Bitte mindestens einen Test ausfüllen (beim Add/Abd-Quotienten beide Werte).");return}
+  const r=v=>Math.round(v*10)/10;let ok=true;
+  if(k.pct!=null)ok=addResult("hip_abd",k.pct,{force:r(k.abd),mass:k.mass})&&ok;
+  if(k.ratio!=null)ok=addResult("hip_addabd",k.ratio,{add:r(k.add),abd:r(k.abd2)})&&ok;
+  if(k.quad)ok=addResult("quad",k.quad)&&ok;
+  if(k.ham)ok=addResult("ham",k.ham)&&ok;
+  if(k.hq!=null)ok=addResult("hq",k.hq,{ham:r(k.ham),quad:r(k.quad)})&&ok;
+  if(ok){["kAbd","kAdd","kAbd2","kHam","kQuad"].forEach(id=>$("#"+id).value="");$("#kSaved").hidden=false;setTimeout(()=>$("#kSaved").hidden=true,2500);renderKraft();renderPlan()}
+});
+function repRisk(items,title){
+  if(!items.length)return "";
+  return `<h2 style="font-size:16px;margin-top:18px">${title}</h2><table><tbody>${items.map(i=>`<tr><td>${i.t}</td><td>${i.v}</td><td>${i.w}</td></tr><tr><td colspan="3" style="font-size:11px">${i.src}</td></tr>`).join("")}</tbody></table>`;
+}
+
+/* ---------- Reha-Plan nach VKB-Plastik (Generator nach festen Regeln, ohne KI) ---------- */
+/* Grundlage: Zeit- UND Testkriterien. Quellen: Grindem 2016 (Rückkehr ab 9 Monaten, Quadrizepskraft), Kyritsis 2016,
+   Aspetar-Leitlinie (Kotsifaki 2023), Rambaud 2018 (Laufbeginn), Welling 2018.
+   Meniskusnaht / Mikrofrakturierung: UVA-Protokoll (25 % Belastung bis W2, 50 % bis W6, Orthese 0–90° bis W6, keine Beugung > 90° unter Last bis M4, Laufen ab W16 bei Hamstring-Transplantat).
+   Wurzel-/Radiärriss: Review posterolaterale Wurzelnaht + VKB (J Clin Med 2026): meist Entlastung/Bodenkontakt 4–6 W, Beugung 0–90°.
+   Ort der Naht: SLU-Protokoll (Vorderhorn keine forcierte Überstreckung, Hinterhorn keine forcierte Beugung).
+   Seitenband: Fallserie Leistungssport (PMC7401073): Rückkehr VKB + Innenband im Mittel 10,2 Monate, VKB + hintere äußere Ecke 12,9 Monate.
+   Sportstufen nach dem Wiedereinstieg und Mindestdauern der Phasen sind Praxisregeln. */
+const GRAFTS=[["st","Semitendinosus"],["stg","Semitendinosus + Gracilis"],["bptb","Patellarsehne (BTB)"],["quad","Quadrizepssehne"],["allo","Spendersehne (Allograft)"]];
+const MENIS=[["keine","nicht behandelt"],["resektion","Teilresektion"],["naht","Naht (Längs-, Korbhenkelriss)"],["wurzel","Naht Wurzel- oder Radiärriss"]];
+const MORT=[["","nicht angegeben"],["vorderhorn","Vorderhorn"],["hinterhorn","Hinterhorn / Pars intermedia"]];
+const LIG=[["keine","nicht verletzt"],["kons","verletzt, ohne OP"],["op","operiert"]];
+const SPORT_GROUP={laufen:"linear",fussball:"pivot",handball:"pivot",basketball:"pivot",volleyball:"pivot",tennis:"pivot",ski:"pivot",allg:"pivot",football:"kontakt",eishockey:"kontakt",kampfsport:"kampf"};
+const GATE_ORDER=["A","B","C","D"];
+const PH=[
+  {id:"p1",name:"Abschwellen und Strecken",goal:"Schwellung raus, Bein wieder ganz gerade bekommen, Oberschenkel anspannen können.",ok:["noch nichts mit dem Bein, Oberkörper nur nach Absprache mit uns"]},
+  {id:"p2",name:"Normal gehen",goal:"ohne Hinken gehen, Knie ganz strecken und weit beugen.",ok:["Oberkörper an Geräten und mit Hanteln im Sitzen oder Liegen","Bauch und Rücken am Boden"],no:["Laufen","Springen","Seilspringen","Drehen auf dem operierten Bein"]},
+  {id:"p3",gate:"A",name:"Kraft aufbauen",goal:"Oberschenkel, Gesäß und Wade wieder kräftig machen. Kraft ist die Grundlage für alles, was danach kommt.",ok:["Kniebeugen","Beinpresse","Ausfallschritte","Step-ups auf eine Kiste","Wadenheben","Radfahren","Rumpftraining"],no:["Laufen","Springen","Drehen auf dem operierten Bein"]},
+  {id:"p4",gate:"B",name:"Laufen und Springen",goal:"Laufen, Seilspringen und sauberes Landen lernen.",ok:["Laufen geradeaus auf ebenem Boden oder Laufband, zuerst im Wechsel 1 Minute laufen und 1 Minute gehen, dann die Laufzeit langsam steigern","Seilspringen und Sprünge zuerst beidbeinig, später abwechselnd und einbeinig. Bei jeder Landung zeigt das Knie über die Fußspitze und knickt nicht nach innen"],no:["schnelle Richtungswechsel","Sprints"]},
+  {id:"p5",gate:"C",name:"Richtungswechsel und Sporttechnik",goal:"das Knie auf die Belastungen im Sport vorbereiten: Drehen, Abstoppen, Seitwärtsbewegung."},
+  {id:"p6",gate:"D",name:"Zurück ins Training"}
+];
+const GRP={
+  linear:{label:"Laufsport, Sport ohne Richtungswechsel",after:"",p2ok:["Armkurbel-Ergometer"],
+    p4ok:["Laufumfang langsam steigern: zuerst die Dauer, dann das Tempo"],p4no:["Intervalle","Bergabläufe","Wettkampf"],
+    p5name:"Tempo und Umfang",p5goal:"das Knie auf Tempo, Intervalle und unebenen Boden vorbereiten.",
+    p5steps:["längere Läufe in ruhigem Tempo","Tempo- und Intervallläufe","Bergläufe und Laufen auf unebenem Boden, zum Beispiel im Wald","Sprungkraft- und Koordinationsübungen"],p5no:["Wettkampf"],
+    stages:[{m:0,t:"normales Lauftraining. Umfang und Tempo nicht in derselben Woche steigern"},{m:0,t:"erste Wettkämpfe, zuerst über kürzere Distanzen"}],grit:"Im Sport gilt Durchhalten oft als Tugend."},
+  pivot:{label:"Sport mit Richtungswechseln und Sprüngen",after:", Spiele kommen danach in Stufen",
+    p3ok:["Technik mit Ball nur ruhig im Stand, ohne Schüsse und ohne Sprünge"],p3no:["Schüsse","Zweikampf","Spielformen"],
+    p4ok:["Technik mit Ball im Stand und im lockeren Lauf geradeaus, ohne Gegner"],p4no:["Zweikampf","Spielformen","harte Schüsse"],
+    p5steps:["Richtungswechsel und Seitwärtsbewegung, erst langsam, dann schneller","Sprints mit Abstoppen","Technik mit Tempo, zum Beispiel Schüsse, Sprungwürfe, Schmetterbälle","Übungen mit einem Gegenspieler, der nur mitläuft"],p5no:["Zweikampf","Spielformen mit Gegner","Spiele"],
+    stages:[{m:0,t:"volles Mannschaftstraining, Zweikampf zuerst in geplanten Übungen"},{m:1,t:"erste Spiele mit kurzer Einsatzzeit",check:"Kontrolle vor dem ersten Spiel"},{t:"danach volle Spiele, die Einsatzzeit langsam steigern"}],grit:"Im Sport gilt Durchhalten oft als Tugend."},
+  kontakt:{label:"Kontaktsport",after:", Kontakt und Spiele kommen danach in Stufen",
+    p3no:["Kontakt","Checks","Tackles"],p4ok:["Technikübungen ohne Gegner und ohne Kontakt"],p4no:["Kontakt","Richtungswechsel mit Tempo"],
+    p5steps:["Richtungswechsel und Seitwärtsbewegung, erst langsam, dann schneller","Sprints mit Abstoppen","Sporttechnik mit Tempo","Kontakt kontrolliert gegen Polster oder Dummy"],p5no:["Kontakt gegen Gegenspieler","Spiele"],
+    stages:[{m:0,t:"Mannschaftstraining ohne vollen Kontakt"},{m:1,t:"Training mit Kontakt"},{m:3,t:"erste Spiele",check:"Kontrolle vor dem ersten Spiel"}],grit:"Im Kontaktsport gilt Durchhalten als Tugend."},
+  kampf:{label:"Kampfsport",after:", Sparring und Wettkampf kommen danach in Stufen",
+    p2ok:["Schläge im Sitzen oder ruhig im Stand ohne Beinarbeit"],p2no:["Kicks","Beinarbeit","Clinch"],
+    p3ok:["Boxen nur mit den Händen, langsam und technisch, Fußstellung fest, keine Beinarbeit"],p3no:["Kicks","Clinch"],
+    p4ok:["Schattenboxen mit leichter Beinarbeit vor und zurück. Ab etwa {KICK} und nach Absprache mit uns langsame Technik-Kicks und Teeps mit dem operierten Bein, erst in die Luft, dann leicht ans Polster. Das gesunde Bein ist dabei das Standbein"],
+    p4no:["Kicks mit dem gesunden Bein (dann dreht das operierte Knie als Standbein)","Checks mit dem operierten Bein","Clinch","Sparring"],
+    p5name:"Kampfsport-Technik und Richtungswechsel",p5goal:"das Knie auf die Belastungen im Kampfsport vorbereiten: Drehen, Abstoppen, Seitwärtsbewegung.",
+    p5steps:["Beinarbeit seitlich und Richtungswechsel, erst langsam, dann schneller","Sandsack und Pratzen mit Kicks des operierten Beins, mit Tempo","Kicks mit dem gesunden Bein, also Drehen auf dem operierten Standbein, erst langsam","Knie-Stöße am Sandsack, Checks auf Pratzen","Clinch-Positionen ohne Würfe und Sweeps, mit einem Partner, der mitarbeitet"],p5no:["Sparring","Clinch mit Würfen und Sweeps","Wettkampf"],
+    stages:[{m:0,t:"volles Gruppentraining ohne Sparring und ohne Clinch mit Würfen"},{m:1,t:"leichtes Technik-Sparring"},{t:"danach Clinch mit Würfen und Sweeps, härteres Sparring"},{m:3,t:"Wettkampf",check:"Kontrolle vor dem ersten Wettkampf"}],grit:"Im Kampfsport ist Durchhalten eine Tugend."}
+};
+const GATES={
+  A:{name:"Kontrolle Gehen",crit:[{k:"time"},{k:"streck",id:"streck",lay:"Das Knie streckt so gerade wie das gesunde."},{k:"man",id:"swell",lay:"Das Knie ist kaum noch geschwollen."},{k:"man",id:"gait",lay:"Gehen ohne Hinken, Treppensteigen Schritt für Schritt."},{k:"man",id:"stand",lay:"30 Sekunden sicherer Stand auf dem operierten Bein."}]},
+  B:{name:"Lauftest",crit:[{k:"time"},{k:"streck",id:"streck",lay:"Das Knie streckt ganz."},{k:"lsi",id:"flex",test:"flex_aktiv",min:90,lay:"Das Knie beugt fast so weit wie das gesunde."},{k:"lsi",id:"quad",test:"quad",min:80,lay:"Der vordere Oberschenkel hat mindestens 80 % der Kraft der gesunden Seite."},{k:"man",id:"eff",lay:"Das Knie ist auch nach dem Training nicht geschwollen."},{k:"man",id:"hop",lay:"Mehrmals hintereinander schmerzfrei auf dem operierten Bein hüpfen."}]},
+  C:{name:"Freigabe für Phase 5",crit:[{k:"time"},{k:"lsi",id:"quad",test:"quad",min:85,lay:"Kraft vorderer Oberschenkel mindestens 85 % der gesunden Seite."},{k:"lsi",id:"ham",test:"ham",min:85,lay:"Kraft hinterer Oberschenkel mindestens 85 %."},{k:"lsi",id:"jump",test:"jump",min:85,lay:"Einbeiniger Sprung nach oben mindestens 85 %."},{k:"lsi",id:"hop",test:"sidehop",min:85,lay:"Side Hop mindestens 85 %."},{k:"valgus",id:"valgus",lay:"Beim einbeinigen Landen knickt das Knie nicht nach innen."},{k:"man",id:"calm",lay:"Das Knie bleibt nach Laufen und Springen ruhig."}]},
+  D:{name:"Abschlusstest",crit:[{k:"time"},{k:"lsi",id:"quad",test:"quad",min:90,lay:"Kraft vorderer Oberschenkel mindestens 90 % der gesunden Seite."},{k:"lsi",id:"ham",test:"ham",min:90,lay:"Kraft hinterer Oberschenkel mindestens 90 %."},{k:"lsi",id:"jump",test:"jump",min:90,lay:"Einbeiniger Sprung nach oben mindestens 90 %."},{k:"lsi",id:"hop",test:"sidehop",min:90,lay:"Side Hop mindestens 90 %."},{k:"streck",id:"streck",lay:"Das Knie streckt ganz."},{k:"lsi",id:"flex",test:"flex_aktiv",min:95,lay:"Das Knie ist voll beweglich."},{k:"valgus",id:"valgus",lay:"Kein Einknicken nach innen bei Landungen."},{k:"ybant",id:"yb",lay:"Gleichgewicht (Y-Balance) auf beiden Seiten ähnlich gut."},{k:"man",id:"stable",lay:"Das Knie ist stabil und nicht geschwollen."},{k:"man",id:"rsi",lay:"Fragebogen zur Kopfsache: keine große Angst vor einer neuen Verletzung."}]}
+};
+const dParse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(Date.UTC(y,m-1,d))};
+const dStr=d=>d.toISOString().slice(0,10);
+const addW=(s,w)=>{const d=dParse(s);d.setUTCDate(d.getUTCDate()+Math.round(w*7));return dStr(d)};
+const addD=(s,n)=>{const d=dParse(s);d.setUTCDate(d.getUTCDate()+n);return dStr(d)};
+const addM=(s,m)=>{const d=dParse(s),day=d.getUTCDate(),t=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+Math.round(m),1)),last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();t.setUTCDate(Math.min(day,last));return dStr(t)};
+const maxD=(...a)=>a.filter(Boolean).sort().pop();
+const weekOf=(op,s)=>Math.floor((dParse(s)-dParse(op))/864e5/7)+1;
+const rpDefaults=()=>({op:"",graft:"st",menis:"keine",mort:"",mcl:"keine",plc:"keine",knorpel:"nein",ov:{},ovTxt:"",passed:{},forced:{},checks:{},notes:{},msg:"",initials:false,consent:false});
+function reha(p){if(!p.reha||!p.reha._v){p.reha={...rpDefaults(),...(p.reha||{}),_v:1}}return p.reha}
+function lsiOf(p,test){
+  if(p.injured==="keine")return null;const L=bestOf(p,test,"links"),R=bestOf(p,test,"rechts");if(!L||!R)return null;
+  const inj=p.injured==="links"?L:R,hea=p.injured==="links"?R:L;return hea.value?{v:inj.value/hea.value*100,date:maxD(L.date,R.date)}:null;
+}
+function evalCrit(p,c,gate,rel,earliest){
+  const r=reha(p);
+  if(c.k==="time")return {state:rel>=earliest?"ok":"no",th:`Zeit: frühestens ab ${deDate(earliest)}`,val:rel>=earliest?"erreicht":"noch nicht erreicht"};
+  if(c.k==="man")return {state:r.checks[gate+"."+c.id]?"ok":"open",th:c.lay,manual:true,key:gate+"."+c.id};
+  if(c.k==="streck"){const e=evaluate(p,"streck");if(e.cls==="mute")return {state:"open",th:"Streckdefizit Seitendifferenz ≤ 2°",val:"noch nicht gemessen"};
+    return {state:e.cls==="ok"?"ok":"no",th:"Streckdefizit Seitendifferenz ≤ 2°",val:"Δ "+e.txt}}
+  if(c.k==="lsi"){const l=lsiOf(p,c.test),th=`${TESTS[c.test].label}: LSI ≥ ${c.min} %`;if(!l)return {state:"open",th,val:"noch nicht beidseitig gemessen"};
+    return {state:l.v>=c.min?"ok":"no",th,val:`LSI ${fmt(l.v)} % (${deDate(l.date)})`}}
+  if(c.k==="valgus"){const v=latestOf(p,"valgus_v",p.injured),s=latestOf(p,"valgus_s",p.injured),x=v||s,th="Valgus betroffenes Bein ≤ 0° (Collings 2022)";
+    if(!x)return {state:"open",th,val:"noch nicht gemessen"};return {state:x.value<=0?"ok":"no",th,val:`${sg(x.value)}° ${v?"Video":"Sensor, nur Orientierung"} (${deDate(x.date)})`}}
+  if(c.k==="ybant"){const a=latestOf(p,"ybal_ant","links"),b=latestOf(p,"ybal_ant","rechts"),th="Y-Balance anterior Seitendifferenz unter 4 cm (Smith 2015)";
+    if(!a||!b)return {state:"open",th,val:"noch nicht beidseitig gemessen"};const d=Math.abs(a.value-b.value);return {state:d<4?"ok":"no",th,val:`Δ ${fmt(d,1)} cm`}}
+  return {state:"open",th:"",val:""};
+}
+function planCompute(p){
+  const r=reha(p);if(!r.op)return null;
+  const op=r.op,o=r.ov||{},g=SPORT_GROUP[p.sport]||"pivot",G=GRP[g],eff=[],mods=[],srcs=new Set();
+  const W=w=>deDate(addW(op,w)),M=m=>deDate(addM(op,m));
+  const ovN=k=>{const v=parseFloat(String(o[k]==null?"":o[k]).replace(",","."));return v>0?v:null};
+  let pwb=0,run=12,rts=9;
+  if(r.graft==="st"||r.graft==="stg"){mods.push({ph:["p2","p3"],t:`Wegen der entnommenen Sehne: den hinteren Oberschenkel (Beinbeuger) bis ${W(12)} nur leicht trainieren. Schwere Übungen am Beinbeuger-Gerät, Nordic Curls oder Sprints erst nach Freigabe durch uns.`});eff.push("Hamstring-Transplantat: Beinbeuger bis Woche 12 nur leicht belasten.")}
+  if(r.graft==="bptb"){mods.push({ph:["p3","p4","p5"],t:"Für das neue Band wurde ein Teil der Kniescheibensehne genommen. Knien auf dem operierten Knie erst nach Rücksprache mit uns. Schmerzen vorn am Knie bei Sprüngen oder auf der Treppe bitte melden, dann passen wir die Belastung an."});eff.push("Patellarsehne: auf vorderen Knieschmerz und Knien achten, Zeitplan unverändert.")}
+  if(r.graft==="quad"){mods.push({ph:["p3","p4"],t:"Für das neue Band wurde ein Teil der Sehne des vorderen Oberschenkels genommen. Der vordere Oberschenkel braucht oft länger, bis er wieder kräftig ist. Schwere Übungen am Beinstrecker-Gerät erst nach Freigabe durch uns."});eff.push("Quadrizepssehne: Quadrizeps-Defizit beachten, Zeitplan unverändert.")}
+  if(r.graft==="allo"){mods.push({ph:["p4","p5"],t:"Das neue Band stammt von einem Spender und wächst eher langsamer ein. Die Termine bitte nicht vorziehen."});eff.push("Allograft: Zeitplan nicht verkürzen, Freigaben mit dem Operateur abstimmen.")}
+  if(r.menis==="resektion")eff.push("Meniskus-Teilresektion: keine zusätzlichen Einschränkungen.");
+  if(r.menis==="naht"||r.menis==="wurzel"){pwb=6;run=16;srcs.add("uva");
+    if(r.menis==="wurzel"){srcs.add("root");mods.push({pwb:1,ph:["p1","p2"],t:`Wegen der Meniskusnaht: bis ${W(6)} das Bein nur aufsetzen und nicht belasten, immer mit Krücken. Beugen bis dahin nur bis 90°.`});
+      eff.push("Wurzel- oder Radiärriss-Naht: Entlastung bzw. nur Bodenkontakt bis Woche 6, Beugung bis 90° (Review Wurzelnaht + VKB 2026). Laufen frühestens nach 16 Wochen.")}
+    else{mods.push({pwb:1,ph:["p1","p2"],t:`Wegen der Meniskusnaht: bis ${W(2)} nur etwa ein Viertel des Körpergewichts aufs Bein, bis ${W(6)} etwa die Hälfte, immer mit Krücken. Die Orthese erlaubt bis ${W(6)} nur 90° Beugung.`});
+      eff.push("Meniskusnaht: 25 % Belastung bis Woche 2, 50 % bis Woche 6, Orthese 0–90° bis Woche 6, Laufen frühestens nach 16 Wochen (UVA-Protokoll).")}
+    mods.push({ph:["p1","p2","p3","p4"],t:`Bis ${M(4)} keine tiefen Kniebeugen und keine Beinpresse über 90° Beugung (rechter Winkel im Knie).`});eff.push("Meniskusnaht: keine Beugung über 90° unter Last bis Monat 4.");
+    if(r.mort==="vorderhorn")mods.push({ph:["p1","p2","p3"],t:"Wegen der Naht vorn am Meniskus: das Knie nicht mit Gewalt überstrecken."});
+    if(r.mort==="hinterhorn")mods.push({ph:["p1","p2","p3"],t:"Wegen der Naht hinten am Meniskus: das Knie nicht mit Gewalt tief beugen, zum Beispiel nicht auf die Fersen setzen."});
+  }
+  if(r.knorpel==="ja"){pwb=Math.max(pwb,6);run=Math.max(run,16);srcs.add("uva");mods.push({pwb:1,ph:["p1","p2"],t:`Wegen der Knorpelbehandlung: bis ${W(6)} nur mit Teilbelastung an Krücken gehen.`});eff.push("Knorpelbehandlung: Teilbelastung bis Woche 6, Laufen frühestens nach 16 Wochen (UVA-Protokoll Mikrofrakturierung). Je nach Verfahren beim Operateur nachfragen.")}
+  const valgTxt="keine Belastung, bei der das Knie nach innen gedrückt wird, zum Beispiel seitliche Ausfallschritte, den Ball mit der Innenseite spielen oder Tritte gegen die Außenseite des Knies, bis wir es freigeben.";
+  if(r.mcl==="kons"){mods.push({ph:["p1","p2","p3","p4"],t:"Wegen des Innenbands: "+valgTxt});eff.push("Innenband ohne OP: Valgusstress vermeiden bis zur Freigabe, Zeitplan unverändert.")}
+  if(r.mcl==="op"){pwb=Math.max(pwb,6);rts=Math.max(rts,10);srcs.add("lig");mods.push({pwb:1,ph:["p1","p2"],t:"Wegen der OP am Innenband: Wie lange das Bein nicht voll belastet werden darf, gibt der Operateur vor."});mods.push({ph:["p1","p2","p3","p4","p5"],t:"Wegen des Innenbands: "+valgTxt});
+    eff.push("Innenband operiert: Teilbelastung hier 6 Wochen (bitte im OP-Bericht prüfen), Rückkehr frühestens nach 10 Monaten. Praxisregel; in einer Fallserie mit Leistungssportlern dauerte die Rückkehr bei VKB + Innenband im Mittel 10,2 Monate.")}
+  if(r.plc==="kons"){mods.push({ph:["p1","p2","p3","p4"],t:"Wegen des Außenbands: keine Belastung, bei der das Knie nach außen gedrückt wird (O-Bein-Richtung), zum Beispiel Tritte gegen die Innenseite des Knies, bis wir es freigeben."});eff.push("Außenband ohne OP: Varusstress vermeiden bis zur Freigabe, Zeitplan unverändert.")}
+  if(r.plc==="op"){pwb=Math.max(pwb,6);rts=Math.max(rts,12);srcs.add("lig");mods.push({pwb:1,ph:["p1","p2"],t:"Wegen der OP am Außenband: Wie lange das Bein nicht voll belastet werden darf, gibt der Operateur vor."});
+    mods.push({ph:["p2","p3","p4","p5"],t:"Wegen der OP am Außenband: schweres Training des hinteren Oberschenkels und Drehen des Unterschenkels nach außen erst nach Freigabe durch uns. Keine Belastung in O-Bein-Richtung."});
+    eff.push("Außenband / hintere äußere Ecke operiert: Teilbelastung hier 6 Wochen (bitte im OP-Bericht prüfen), Rückkehr frühestens nach 12 Monaten. Praxisregel; in derselben Fallserie im Mittel 12,9 Monate.")}
+  const ovP=ovN("pwb"),ovR=ovN("run"),ovT=ovN("rts"),warn=[];
+  if(ovP!=null){pwb=ovP;for(let i=mods.length-1;i>=0;i--)if(mods[i].pwb)mods.splice(i,1);mods.unshift({ph:["p1","p2"],t:`Vorgabe des Operateurs: bis ${W(ovP)} nur mit Teilbelastung an Krücken gehen.`});eff.push(`Vorgabe Operateur: Teilbelastung bis Woche ${fmt(ovP)}.`)}
+  if(ovR!=null){run=ovR;eff.push(`Vorgabe Operateur: Laufen frühestens nach ${fmt(ovR)} Wochen.`)}
+  if(ovT!=null){rts=Math.round(ovT);eff.push(`Vorgabe Operateur: Rückkehr ins Training frühestens nach ${rts} Monaten.`);if(rts<9)warn.push("Rückkehr vor Monat 9: In Studien sank das Risiko für eine neue Knieverletzung bis Monat 9 mit jedem Monat Warten um etwa die Hälfte (Grindem 2016). Bitte mit dem Operateur besprechen.")}
+  const p3w=Math.max(8,pwb+2),p5m=Math.max(6,rts-3);
+  const earliest={p1:op,p2:addW(op,2),p3:addW(op,p3w),p4:addW(op,run),p5:addM(op,p5m),p6:addM(op,rts)};
+  const minDur={p3:2,p4:4,p5:12,p6:10},td=today(),passed=r.passed||{};
+  const phases=PH.map(x=>({...x}));let prev=null;
+  phases.forEach((ph,i)=>{
+    ph.earliest=earliest[ph.id];
+    if(i===0)ph.start=op;
+    else if(!ph.gate)ph.start=ph.earliest;
+    else if(passed[ph.gate]){ph.start=passed[ph.gate];ph.passed=passed[ph.gate]}
+    else ph.start=maxD(ph.earliest,addW(prev.start,minDur[ph.id]),td);
+    prev=ph;
+  });
+  phases.forEach((ph,i)=>{ph.started=i===0||!!ph.passed||(!ph.gate&&ph.start<=td);ph.n=i+1});
+  phases.forEach((ph,i)=>{const nx=phases[i+1];ph.done=!!nx&&nx.started;ph.status=ph.done?"done":ph.started?"current":"upcoming";ph.end=nx?addD(nx.start,-1):null;ph.nextPh=nx||null});
+  const next=phases.find(ph=>ph.gate&&!ph.passed)||null;
+  const p6=phases[5],kick=maxD(addM(op,4),addW(phases[3].start,4));
+  const stages=G.stages.map(s=>({...s,date:s.m!=null?addM(p6.start,s.m):null}));
+  eff.unshift(`Früheste Termine: Kraftphase nach ${p3w} Wochen, Laufen nach ${fmt(run)} Wochen, Phase 5 nach ${p5m} Monaten, Training nach ${rts} Monaten. Weiter geht es jeweils nur mit bestandenem Test.`);
+  return {r,op,g,G,eff,warn,mods,phases,next,stages,kick,rts,run,pwb,srcs,td};
+}
+function gateEval(p,c,ph,rel){return GATES[ph.gate].crit.map(cr=>({...cr,...evalCrit(p,cr,ph.gate,rel,ph.earliest)}))}
+function phaseText(ph,c){
+  const G=c.G,k=ph.id,x={name:ph.name,goal:ph.goal,ok:[...(ph.ok||[])],no:[...(ph.no||[])],steps:null};
+  x.ok.push(...(G[k+"ok"]||[]));x.no.push(...(G[k+"no"]||[]));
+  if(k==="p5"){x.name=G.p5name||ph.name;x.goal=G.p5goal||ph.goal;x.steps=G.p5steps;x.no=[...G.p5no]}
+  x.ok=x.ok.map(s=>s.replace("{KICK}",deDate(c.kick)));
+  return x;
+}
+const PRON=p=>p.sex==="w"?{er:"sie",Er:"Sie",ihm:"ihr"}:{er:"er",Er:"Er",ihm:"ihm"};
+const initialsOf=n=>n.split(/[\s.]+/).filter(Boolean).map(w=>w[0].toUpperCase()+".").join(" ");
+const listTxt=a=>a.join(", ")+".";
+const escBr=s=>esc(s).replace(/\n/g,"<br>");
+function opLay(r){
+  const g={st:"durch eine Sehne von der Rückseite des Oberschenkels ersetzt (Semitendinosus)",stg:"durch zwei Sehnen von der Rückseite des Oberschenkels ersetzt (Semitendinosus und Gracilis)",bptb:"durch einen Teil der Kniescheibensehne ersetzt",quad:"durch einen Teil der Sehne des vorderen Oberschenkels ersetzt (Quadrizepssehne)",allo:"durch eine Spendersehne ersetzt"}[r.graft];
+  let t=`Das Kreuzband wurde ${g}.`;
+  if(r.menis==="resektion")t+=" Dazu wurde ein kleines Stück vom Meniskus entfernt. Deswegen gibt es keine zusätzlichen Einschränkungen.";
+  if(r.menis==="naht")t+=" Dazu wurde der Meniskus genäht. Er muss in den ersten Monaten besonders geschont werden.";
+  if(r.menis==="wurzel")t+=" Dazu wurde der Meniskus an seiner Verankerung genäht. Das braucht am Anfang besonders viel Schonung.";
+  if(r.mcl==="kons")t+=" Das Innenband war mitverletzt und heilt ohne OP.";
+  if(r.mcl==="op")t+=" Das Innenband wurde mitoperiert.";
+  if(r.plc==="kons")t+=" Das Außenband war mitverletzt und heilt ohne OP.";
+  if(r.plc==="op")t+=" Das Außenband bzw. die äußere Rückseite des Knies wurde mitoperiert.";
+  if(r.knorpel==="ja")t+=" Zusätzlich wurde der Knorpel behandelt.";
+  return t;
+}
+const ST_LAY={ok:"bestanden",no:"noch nicht bestanden",open:"noch nicht getestet"};
+function planHTML(p,c){
+  const r=c.r,P=PRON(p),D=deDate,td=c.td,ph=c.phases,cur=ph.find(x=>x.status==="current")||ph[0],p6=ph[5];
+  const name=r.initials?initialsOf(p.name):p.name,wk=weekOf(r.op,td),practice=$("#practice").value||"";
+  const modsFor=id=>c.mods.filter(m=>m.ph.includes(id)).map(m=>m.t);
+  let h=`<p class="rp-practice">${esc(practice)}</p><h1>Kreuzband-Reha: Ablaufplan für den Trainer</h1><p class="rp-meta">${esc(name)} · Sportart: ${esc(sportOf(p).name)} · Stand ${D(td)}</p>`;
+  if(r.msg.trim())h+=`<div class="rp-msg"><b>Nachricht von uns:</b><br>${escBr(r.msg.trim())}</div>`;
+  h+=`<h2>Kurz vorweg</h2><p>Frühestens am <b>${D(p6.start)}</b>${p6.start===p6.earliest?` (${c.rts} Monate nach der OP)`:""} kann ${P.er} wieder normal ins Training einsteigen${c.G.after}. Operiert wurde am <b>${D(r.op)}</b>. ${opLay(r)} Heute (${D(td)}) ist ${P.er} in Woche ${Math.max(1,wk)}, also in Phase ${cur.n}: ${esc(phaseText(cur,c).name)}.</p>`;
+  if(r.ovTxt.trim())h+=`<p><b>Vorgaben des Operateurs:</b> ${escBr(r.ovTxt.trim())}</p>`;
+  h+=`<p><b>Zwei Regeln für den ganzen Plan:</b></p><ol><li><b>Jedes Datum ist der früheste Termin, kein fester Termin.</b> In die nächste Stufe geht es erst, wenn ${P.er} die Tests in unserer Praxis bestanden hat. Wer die Tests nicht schafft, bleibt in der Stufe, auch wenn das Datum schon vorbei ist.</li><li><b>Gefühl täuscht.</b> Nach 3 bis 4 Monaten fühlt sich das Knie oft schon gut an. Das neue Band ist dann aber noch nicht fest eingewachsen, und die Muskeln sind schwächer als auf der gesunden Seite.</li></ol>`;
+  h+=`<p><b>Warum so streng?</b> Wer vor 9 Monaten zurück in den Sport ging, hatte deutlich öfter eine neue Knieverletzung: Bis zum 9. Monat sank das Risiko mit jedem Monat Warten um etwa die Hälfte. Wer vorher nicht genug Kraft im Oberschenkel hatte, verletzte sich ebenfalls häufiger. Profisportler, die die Abschlusstests nicht bestanden hatten, rissen sich das neue Band etwa 4-mal so oft wie die, die alle Tests bestanden. Quellen stehen ganz unten.</p>`;
+  const stTxt=x=>x.status==="done"?"erledigt":x.status==="current"?"läuft gerade":(x.gate&&x===c.next&&x.start===td?"ab sofort, sobald der Test bestanden ist":"noch nicht");
+  h+=`<h2>Überblick</h2><table><thead><tr><th>Phase</th><th>Ab</th><th>Stand</th></tr></thead><tbody>${ph.map(x=>`<tr><td>${x.n}. ${esc(phaseText(x,c).name)}</td><td>${x.status==="upcoming"?"frühestens ":""}${D(x.start)}</td><td>${stTxt(x)}</td></tr>`).join("")}</tbody></table>`;
+  h+=`<h2>Die ${ph.length} Phasen im Detail</h2><p>Jede Phase hat ein Ziel, eine Liste mit dem, was im Training geht, und einen Test, den ${P.er} für die nächste Phase bestehen muss. Die Tests machen wir in der Praxis, das Ergebnis bekommt der Trainer von uns.</p>`;
+  for(const x of ph){
+    const t=phaseText(x,c),when=x.status==="done"?`${D(x.start)}–${D(x.end)} · erledigt`:x.status==="current"?`seit ${D(x.start)} · läuft gerade`:`frühestens ab ${D(x.start)}`;
+    h+=`<h3>Phase ${x.n}: ${esc(t.name)} · ${when}</h3>`;
+    if(x.id==="p6"){
+      h+=`<p><b>Abschlusstest in der Praxis, alles muss erfüllt sein:</b></p>`+gateListHTML(p,c,x);
+      h+=`<p><b>Danach Schritt für Schritt, jede Stufe mindestens einige Wochen ohne Probleme:</b></p><ol>${c.stages.map(s=>`<li>${s.check?`<b>${esc(cap(s.t))} frühestens ab ${D(s.date)}</b>`:s.date?`<b>Ab ${D(s.date)}:</b> ${esc(s.t)}`:`<b>Danach:</b> ${esc(s.t.replace(/^danach /,""))}`}</li>`).join("")}</ol>`;
+      h+=`<p>Die Stufen nach dem Wiedereinstieg sind unsere Empfehlung für ${esc(c.G.label)}. Fest steht: Das Risiko für eine neue Knieverletzung ist im ersten Jahr nach der Rückkehr am höchsten.</p>`;
+    }else{
+      h+=`<ul><li><b>Ziel:</b> ${esc(t.goal)}</li>`;
+      const lst=(lbl,a)=>a.some(s=>s.length>100)?`<li><b>${lbl}:</b><ul>${a.map(s=>`<li>${esc(cap(s))}</li>`).join("")}</ul></li>`:`<li><b>${lbl}:</b> ${esc(listTxt(a))}</li>`;
+      if(t.ok.length)h+=lst("Im Training erlaubt",t.ok);
+      if(t.steps)h+=`<li><b>Im Training erlaubt, in dieser Reihenfolge steigern:</b><ol>${t.steps.map(s=>`<li>${esc(s)}</li>`).join("")}</ol></li>`;
+      if(t.no.length)h+=lst("Noch verboten",t.no);
+      for(const m of modsFor(x.id))h+=`<li><b>Wichtig:</b> ${esc(m)}</li>`;
+      if(r.notes[x.id]&&r.notes[x.id].trim())h+=`<li><b>Hinweis von uns:</b> ${escBr(r.notes[x.id].trim())}</li>`;
+      const nx=x.nextPh;
+      if(nx&&!nx.gate)h+=`<li><b>Weiter:</b> ab ${D(nx.start)}, wenn die ersten zwei Wochen ohne Probleme verlaufen.</li>`;
+      else if(nx&&nx.passed)h+=`<li><b>Weiter:</b> ${r.forced[nx.gate]?"von uns freigegeben":"Test bestanden"} am ${D(nx.passed)}.</li>`;
+      else if(nx&&nx.id!=="p6")h+=`<li><b>Weiter, frühestens am ${D(nx.start)}, wenn:</b>${gateListHTML(p,c,nx)}</li>`;
+      else if(nx)h+=`<li><b>Weiter, frühestens am ${D(nx.start)}:</b> wenn der Abschlusstest bestanden ist (siehe Phase 6).</li>`;
+      h+=`</ul>`;
+    }
+    if(x.id==="p6"&&r.notes.p6&&r.notes.p6.trim())h+=`<p><b>Hinweis von uns:</b> ${escBr(r.notes.p6.trim())}</p>`;
+  }
+  h+=`<h2>Im Training: Ampel und Warnzeichen</h2><p>Oberkörper, Rumpf und Kondition mit den Armen kann ${P.er} in jeder Phase trainieren, solange das Knie dabei ruhig bleibt. Wie viel das Knie verträgt, zeigt sich oft erst <b>am nächsten Morgen</b>. Deshalb gilt nach jeder Einheit diese Ampel:</p>
+  <table><thead><tr><th>Ampel</th><th>Was ${P.er} merkt</th><th>Was zu tun ist</th></tr></thead><tbody>
+  <tr><td>Grün</td><td>leichtes Ziehen oder Muskelkater, höchstens 3 von 10 Schmerzpunkten, am nächsten Morgen wieder weg</td><td>normal weitermachen</td></tr>
+  <tr><td>Gelb</td><td>Knie ist am nächsten Morgen dicker oder steifer, oder der Schmerz bleibt über 3 von 10</td><td>nächste Einheit leichter und kürzer, uns Bescheid geben</td></tr>
+  <tr><td>Rot</td><td>Knie knickt weg, blockiert, schwillt plötzlich stark an oder es knallt mit Schmerz</td><td>Training sofort beenden, Knie kühlen und hochlegen, uns oder den Arzt anrufen</td></tr></tbody></table>
+  <p><b>Sofort zum Arzt oder in die Notaufnahme:</b></p><ul><li>Knie wird warm, rot und dick, vielleicht mit Fieber (Verdacht auf Entzündung)</li><li>Wade ist dick, hart oder tut weh, oder ${P.er} bekommt plötzlich schlecht Luft (Verdacht auf Thrombose)</li></ul>
+  <p><b>Nicht durchbeißen.</b> ${c.G.grit} Hier gilt das Gegenteil: Schmerz und Schwellung sind ein Zeichen, dass die Belastung zu hoch war.</p>
+  <p><b>Auch nach dem Comeback:</b> Ein Aufwärmprogramm mit Kraft-, Sprung- und Gleichgewichtsübungen senkt das Risiko für Kreuzbandrisse. Das sollte dauerhaft Teil des Trainings bleiben. Wir geben gern Übungen dafür mit.</p>`;
+  h+=`<h2>Die Tests einfach erklärt</h2><p>Die meisten Tests vergleichen das operierte Bein mit dem gesunden. <b>„90 %“ heißt: Das operierte Bein schafft 90 % von dem, was das gesunde schafft.</b> Unser Ziel für das Comeback liegt bei 90 bis 115 %.</p>
+  <table><thead><tr><th>Test</th><th>Was ${P.er} macht</th><th>Was wir sehen</th></tr></thead><tbody>
+  <tr><td>Streckung und Beugung</td><td>Sensoren am Bein messen den Winkel</td><td>Kommt das Knie ganz gerade und weit genug in die Beugung?</td></tr>
+  <tr><td>Kraft</td><td>Drücken gegen ein Messgerät, vorne und hinten am Oberschenkel, dazu Hüfte</td><td>Wie stark ist das operierte Bein im Vergleich?</td></tr>
+  <tr><td>Einbeiniger Sprung nach oben</td><td>so hoch wie möglich springen, Hände in der Hüfte</td><td>Sprunghöhe im Seitenvergleich</td></tr>
+  <tr><td>Side Hop</td><td>30 Sekunden einbeinig seitlich über zwei Linien hüpfen</td><td>Anzahl sauberer Sprünge</td></tr>
+  <tr><td>Y-Balance</td><td>auf einem Bein stehen und mit dem anderen Fuß in drei Richtungen so weit wie möglich tippen</td><td>Gleichgewicht und Kontrolle</td></tr>
+  <tr><td>Landungs-Test</td><td>drei einbeinige Sprünge hintereinander, mit Video und Sensor</td><td>Knickt das Knie bei der Landung nach innen?</td></tr>
+  <tr><td>Fragebogen</td><td>Fragen dazu, wie sicher ${P.er} sich fühlt</td><td>Ist der Kopf bereit, oder ist die Angst vor einer neuen Verletzung noch groß?</td></tr></tbody></table>`;
+  const tests=[];
+  for(const x of ph.filter(x=>x.gate))tests.push({d:x.passed||x.start,t:GATES[x.gate].name+(x.passed?" (bestanden)":""),done:!!x.passed});
+  if(c.g==="kampf")tests.push({d:c.kick,t:"Zwischentest, Freigabe für erste Kicks",done:c.kick<td&&ph[4].started});
+  const last=c.stages.filter(s=>s.check).pop();if(last)tests.push({d:last.date,t:last.check,done:false});
+  tests.sort((a,b)=>a.d.localeCompare(b.d));
+  h+=`<p><b>Testtermine</b> (jeweils um dieses Datum herum, genauer Termin nach Absprache):</p><ul>${tests.map(x=>`<li>${D(x.d)}: ${esc(x.t)}</li>`).join("")}</ul>`;
+  h+=`<p>Kein einzelner Test kann sicher vorhersagen, ob sich jemand wieder verletzt. Deshalb schauen wir uns immer mehrere Tests zusammen an und nicht nur eine Zahl.</p>`;
+  const Q=[["Grindem H et al. (2016): Rückkehr erst ab 9 Monaten und eine ausgeglichene Oberschenkelkraft senken das Risiko für eine neue Knieverletzung deutlich.","https://pmc.ncbi.nlm.nih.gov/articles/PMC4912389"],
+    ["Kyritsis P et al. (2016): Profisportler, die nicht alle 6 Abschlusstests bestanden, hatten ein etwa 4-mal so hohes Risiko für einen erneuten Riss.","https://bjsm.bmj.com/content/50/15/946.abstract"],
+    ["Kotsifaki R et al. (2023): Aspetar-Leitlinie zur Reha nach Kreuzband-OP, unter anderem Kriterien für den Laufbeginn und den Abschlusstest.","https://bjsm.bmj.com/content/57/9/500"],
+    ["Rambaud AJM et al. (2018): Übersicht über die Kriterien für den Laufbeginn nach Kreuzband-OP.","https://pubmed.ncbi.nlm.nih.gov/29720478/"],
+    ["Welling W et al. (2018): Auch 9 Monate nach der OP bestehen nur wenige alle Tests.","https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6267144/"]];
+  if(c.g==="kampf")Q.push(["Park YL et al. (2025): 58 % der Kampfsportler kehrten nach einer Kreuzband-OP auf ihr altes Niveau zurück. Der häufigste Grund dagegen war Angst vor einer neuen Verletzung.","https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12086811/"]);
+  Q.push(["Das Risiko für eine zweite Kreuzbandverletzung ist in den ersten 12 Monaten nach der Rückkehr am höchsten.","https://pmc.ncbi.nlm.nih.gov/articles/PMC9842113"],
+    ["Petushek EJ et al. (2019): Ein Aufwärmprogramm mit Kraft-, Sprung- und Gleichgewichtsübungen halbiert ungefähr das Risiko für Kreuzbandrisse.","https://doi.org/10.1177/0363546518782460"]);
+  if(c.srcs.has("uva"))Q.push(["UVA Sports Medicine: Reha-Protokoll nach Kreuzband-OP mit Meniskusnaht oder Knorpelbehandlung (Belastung, Beugegrenzen, Laufbeginn).","https://med.virginia.edu/orthopaedic-surgery/wp-content/uploads/sites/242/2024/12/ACL-Meniscal-Repair-protocol.pdf"]);
+  if(c.srcs.has("root"))Q.push(["Übersichtsarbeit (2026): Belastung und Beweglichkeit nach Naht der Meniskuswurzel zusammen mit Kreuzband-OP.","https://www.mdpi.com/2077-0383/15/2/542"]);
+  if(c.srcs.has("lig"))Q.push(["Fallserie mit Leistungssportlern: Rückkehr nach Kreuzband- und Seitenbandverletzung dauerte im Mittel 10 bis 13 Monate.","https://pmc.ncbi.nlm.nih.gov/articles/PMC7401073"]);
+  h+=`<h2>Quellen</h2><ul>${Q.map(([t,u])=>`<li>${esc(t)} <a href="${u}">${esc(u.replace(/^https?:\/\//,"").split("/")[0])}</a></li>`).join("")}</ul>`;
+  h+=`<p class="rp-meta">Dieser Plan wird nach jedem Testtermin von uns aktualisiert. Er ersetzt keine ärztliche Untersuchung.</p>`;
+  return h;
+}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function gateListHTML(p,c,ph){
+  const isNext=ph===c.next,ev=gateEval(p,c,ph,c.td).filter(x=>x.k!=="time");
+  return `<ul>${ev.map(x=>`<li>${esc(x.lay)}${isNext?` <i>(${ST_LAY[x.state]})</i>`:""}</li>`).join("")}</ul>`;
+}
+let rpArm=0,rpUndoArm=0;
+function renderPlan(){
+  const p=curPatient(),body=$("#planBody"),np=$("#planNoPat");
+  if(!p||p.injured==="keine"){body.hidden=true;np.hidden=false;np.textContent=!p?"Bitte zuerst einen Patienten anlegen.":"Der Reha-Plan ist für Patienten nach Kreuzband-OP gedacht. Bei diesem Patienten ist Prävention eingestellt.";return}
+  body.hidden=false;np.hidden=true;
+  const r=reha(p);
+  $("#rpOp").value=r.op||"";$$("[data-rp]").forEach(el=>el.value=r[el.dataset.rp]);
+  $$("[data-ov]").forEach(el=>{if(document.activeElement!==el)el.value=r.ov[el.dataset.ov]||""});
+  $("#rpMortWrap").hidden=!(r.menis==="naht"||r.menis==="wurzel");
+  if(document.activeElement!==$("#rpOvTxt"))$("#rpOvTxt").value=r.ovTxt;
+  if(document.activeElement!==$("#rpMsg"))$("#rpMsg").value=r.msg;
+  $("#rpConsent").checked=!!r.consent;$("#rpInit").checked=!!r.initials;
+  const c=planCompute(p);
+  if(!c){$("#rpEffects").innerHTML="<li>OP-Datum eintragen, dann rechnet die App den Plan aus.</li>";$("#rpNow").innerHTML="";$("#rpTable").innerHTML="";$("#rpNotes").innerHTML="";$("#rpPreview").innerHTML="";updPrint(null);return}
+  $("#rpEffects").innerHTML=c.warn.map(w=>`<li class="warn">${esc(w)}</li>`).join("")+c.eff.map(e=>`<li>${esc(e)}</li>`).join("")+`<li>Stufen für den Wiedereinstieg: ${esc(c.G.label)}.</li>`;
+  renderRpNow(p,c);
+  const chip=x=>x.status==="done"?'<span class="chip ok">erledigt</span>':x.status==="current"?'<span class="chip warn">läuft</span>':(x===c.next&&x.start===c.td?'<span class="chip crit">Test fällig</span>':'<span class="chip mute">geplant</span>');
+  $("#rpTable").innerHTML=`<thead><tr><th>Phase</th><th>Ab</th><th>Status</th></tr></thead><tbody>`+c.phases.map(x=>`<tr><td>${x.n}. ${esc(phaseText(x,c).name)}${x.passed&&r.forced[x.gate]?' <span class="note">(ohne alle Kriterien)</span>':""}</td><td class="num">${deDate(x.start)}<span class="sub">${x.status==="upcoming"?"frühestens":x.passed?"freigegeben":"Start"}</span></td><td>${chip(x)}</td></tr>`).join("")+
+    c.stages.map(s=>`<tr><td class="note">↳ ${esc(cap(s.t))}</td><td class="num">${s.date?deDate(s.date):"–"}</td><td></td></tr>`).join("")+"</tbody>";
+  $("#rpNotes").innerHTML=c.phases.map(x=>`<div class="field"><label class="label" for="rpN_${x.id}">Notiz Phase ${x.n}: ${esc(phaseText(x,c).name)}</label><textarea id="rpN_${x.id}" data-note="${x.id}" rows="2">${esc(r.notes[x.id]||"")}</textarea></div>`).join("");
+  $("#rpPreview").innerHTML=planHTML(p,c);updPrint(c);
+}
+function renderRpNow(p,c){
+  const r=c.r,td=c.td,cur=c.phases.find(x=>x.status==="current")||c.phases[0],nx=c.next;
+  let h=`<div class="risk-head"><div><span class="label">Stand heute · Woche ${Math.max(1,weekOf(r.op,td))}</span><h3>Phase ${cur.n}: ${esc(phaseText(cur,c).name)}</h3></div></div>`;
+  if(!nx)h+=`<p class="note">Alle Testfreigaben sind erteilt. Ab hier gelten die Stufen der Sportart.</p>`;
+  else{
+    const rel=S.rpRel&&S.rpRel<=td?S.rpRel:td,ev=gateEval(p,c,nx,rel),all=ev.every(x=>x.state==="ok");
+    h+=`<p style="margin:0">Nächster Test: <b>${GATES[nx.gate].name}</b> für Phase ${nx.n} (${esc(phaseText(nx,c).name)}), frühestens ab ${deDate(maxD(nx.earliest,c.phases[nx.n-2].start))}.</p>`;
+    h+=ev.map(x=>x.manual
+      ?`<div class="crit"><label class="chk t"><input type="checkbox" data-chk="${x.key}" ${x.state==="ok"?"checked":""}><span>${esc(x.lay)}</span></label><span class="sub">klinisch, abhaken</span><span class="chip ${x.state==="ok"?"ok":"mute"}">${x.state==="ok"?"erfüllt":"offen"}</span></div>`
+      :`<div class="crit"><span class="t">${esc(x.th)}</span><span class="sub">${esc(x.val||"")}</span><span class="chip ${x.state==="ok"?"ok":x.state==="no"?"crit":"mute"}">${x.state==="ok"?"erfüllt":x.state==="no"?"nicht erfüllt":"offen"}</span></div>`).join("");
+    h+=`<div class="row" style="align-items:flex-end"><div class="field" style="max-width:190px"><label class="label" for="rpRel">Freigabe am</label><input type="date" id="rpRel" value="${rel}" max="${td}"></div><button class="btn${all?" primary":""}" id="rpRelease" type="button">Freigabe erteilen</button></div>`;
+    h+=`<p class="note">${all?"Alle Kriterien sind erfüllt.":"Noch nicht alle Kriterien erfüllt. Mit zweimal Tippen kannst du trotzdem freigeben, zum Beispiel wenn du extern gemessen hast."} Neue Messwerte aus den anderen Reitern fließen automatisch ein.</p><p class="msg" id="rpRelMsg" hidden></p>`;
+  }
+  const pl=c.phases.filter(x=>x.passed);
+  if(pl.length)h+=`<p class="note">Freigaben: ${pl.map(x=>`Phase ${x.n} am ${deDate(x.passed)}${r.forced[x.gate]?" (ohne alle Kriterien)":""}`).join(" · ")} <button class="btn link" id="rpUndo" type="button">letzte zurücknehmen</button></p>`;
+  $("#rpNow").innerHTML=h;
+}
+function updPrint(c){
+  const p=curPatient(),r=p&&p.reha,b=$("#rpPrint"),n=$("#rpPrintNote");
+  if(inFrame){b.disabled=true;n.textContent="Drucken funktioniert, wenn du die App direkt im Browser öffnest.";return}
+  if(!c){b.disabled=true;n.textContent="OP-Datum fehlt.";return}
+  b.disabled=!r.consent;n.textContent=r.consent?"":"Bitte zuerst die Einwilligung bestätigen.";
+}
+function rpSel(id,opts){$("#"+id).innerHTML=opts.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}
+rpSel("rpGraft",GRAFTS);rpSel("rpMenis",MENIS);rpSel("rpMort",MORT);rpSel("rpMcl",LIG);rpSel("rpPlc",LIG);
+const rpP=()=>{const p=curPatient();return p?reha(p):null};
+$("#rpOp").addEventListener("change",e=>{const r=rpP();if(!r)return;r.op=e.target.value;save();renderPlan()});
+$$("[data-rp]").forEach(el=>el.addEventListener("change",()=>{const r=rpP();if(!r)return;r[el.dataset.rp]=el.value;if(el.dataset.rp==="menis"&&!(el.value==="naht"||el.value==="wurzel"))r.mort="";save();renderPlan()}));
+$$("[data-ov]").forEach(el=>el.addEventListener("change",()=>{const r=rpP();if(!r)return;r.ov[el.dataset.ov]=el.value.trim();save();renderPlan()}));
+const rpPreviewOnly=()=>{const p=curPatient(),c=p&&planCompute(p);if(c)$("#rpPreview").innerHTML=planHTML(p,c)};
+$("#rpOvTxt").addEventListener("input",e=>{const r=rpP();if(!r)return;r.ovTxt=e.target.value;save();rpPreviewOnly()});
+$("#rpMsg").addEventListener("input",e=>{const r=rpP();if(!r)return;r.msg=e.target.value;save();rpPreviewOnly()});
+$("#rpNotes").addEventListener("input",e=>{const t=e.target.closest("[data-note]");if(!t)return;const r=rpP();r.notes[t.dataset.note]=t.value;save();rpPreviewOnly()});
+$("#rpConsent").addEventListener("change",e=>{const r=rpP();if(!r)return;r.consent=e.target.checked;save();const p=curPatient();updPrint(planCompute(p))});
+$("#rpInit").addEventListener("change",e=>{const r=rpP();if(!r)return;r.initials=e.target.checked;save();rpPreviewOnly()});
+$("#rpNow").addEventListener("change",e=>{
+  const r=rpP();if(!r)return;
+  const ck=e.target.closest("[data-chk]");if(ck){r.checks[ck.dataset.chk]=ck.checked;save();renderPlan();return}
+  if(e.target.id==="rpRel"){S.rpRel=e.target.value||null;renderPlan()}
+});
+$("#rpNow").addEventListener("click",e=>{
+  const p=curPatient();if(!p)return;const r=reha(p),c=planCompute(p);if(!c)return;
+  if(e.target.closest("#rpRelease")){
+    const nx=c.next;if(!nx)return;const rel=S.rpRel||c.td,ev=gateEval(p,c,nx,rel),all=ev.every(x=>x.state==="ok");
+    const prevPassed=GATE_ORDER.slice(0,GATE_ORDER.indexOf(nx.gate)).map(g=>r.passed[g]).filter(Boolean).sort().pop();
+    if(rel<r.op||(prevPassed&&rel<prevPassed)){showMsg("#rpRelMsg","Das Datum liegt vor der OP oder vor der letzten Freigabe.");return}
+    if(rel>c.td){showMsg("#rpRelMsg","Eine Freigabe kann nicht in der Zukunft liegen.");return}
+    if(!all&&Date.now()-rpArm>4000){rpArm=Date.now();e.target.textContent="Nicht alles erfüllt. Trotzdem freigeben?";setTimeout(()=>{const b=$("#rpRelease");if(b)b.textContent="Freigabe erteilen"},4000);return}
+    rpArm=0;r.passed[nx.gate]=rel;r.forced[nx.gate]=!all;S.rpRel=null;save();renderPlan();return;
+  }
+  if(e.target.closest("#rpUndo")){
+    if(Date.now()-rpUndoArm>4000){rpUndoArm=Date.now();e.target.textContent="Wirklich zurücknehmen?";setTimeout(()=>{const b=$("#rpUndo");if(b)b.textContent="letzte zurücknehmen"},4000);return}
+    rpUndoArm=0;const g=[...GATE_ORDER].reverse().find(g=>r.passed[g]);if(g){delete r.passed[g];delete r.forced[g]}save();renderPlan();
+  }
+});
+$("#rpPrint").addEventListener("click",()=>{
+  const p=curPatient();if(!p)return;const c=planCompute(p);if(!c||!p.reha.consent)return;
+  $("#report").innerHTML=`<div class="rp-doc">${planHTML(p,c)}</div>`;window.print();
+});
+
+
+/* ---------- Live-Schleife ---------- */
+function loop(){
+  const raw=kneeRaw();
+  if(raw!=null&&!S.sign&&Math.abs(raw)>15){S.sign=Math.sign(raw)}
+  const disp=raw==null?null:raw*(S.sign||1);
+  if(S.session&&raw!=null){S.session.min=Math.min(S.session.min,raw);S.session.max=Math.max(S.session.max,raw)}
+  let mx=null,mn=null;
+  if(S.session&&isFinite(S.session.max)){const sg=S.sign||1;mx=sg>0?S.session.max:-S.session.min;mn=sg>0?S.session.min:-S.session.max}
+  if(!$("#angleView").hidden){
+    $("#liveAngle").innerHTML=(disp==null?"–":fmt(disp))+"<small>°</small>";
+    $("#statMax").textContent=mx==null?"–":fmt(mx)+"°";$("#statMin").textContent=mn==null?"–":fmt(mn)+"°";
+    drawDial(disp,mx);
+  }
+  if(!$("#valgusView").hidden&&!S.rec){const v=valgusRaw();$("#vLive").textContent=v==null?"–":sg(v)+"°"}
+  requestAnimationFrame(loop);
+}
+
+/* ---------- Bericht, Sicherung ---------- */
+$("#practice").value=store.get("practice","Praxis für Physiotherapie");
+$("#practice").addEventListener("input",e=>store.set("practice",e.target.value));
+if(inFrame){$("#printNote").hidden=false;$("#printBtn").disabled=true;$("#exportBtn").disabled=true}
+$("#printBtn").addEventListener("click",()=>{
+  const p=curPatient();if(!p)return;
+  let rows="";for(const k in TESTS){const t=TESTS[k],e=evaluate(p,k),c=v=>v?`${fmt(v.value,t.dec||0)}${U(t)} (${deDate(v.date)})`:"–";rows+=`<tr><td>${t.label}</td><td>${c(e.L)}</td><td>${c(e.R)}</td><td>${e.txt}</td><td>${e.word}</td></tr>`}
+  $("#report").innerHTML=`<p>${esc($("#practice").value)}</p><h1>Funktionstest Knie: ${esc(p.name)}</h1>
+    <p>Betroffenes Bein: ${p.injured==="keine"?"keins (Prävention)":p.injured} · Bericht vom ${deDate(today())}</p>
+    <table><thead><tr><th>Test</th><th>Links</th><th>Rechts</th><th>LSI / Δ</th><th>Bewertung</th></tr></thead><tbody>${rows}</tbody></table>
+    ${(()=>{const r=ybRisk(p,{links:latestYB(p,"links"),rechts:latestYB(p,"rechts")});if(!r.items.length)return"";
+      return `<h2 style="font-size:16px;margin-top:18px">Y-Balance Risiko · ${esc(r.sp.name)}</h2><table><tbody>${r.items.map(i=>`<tr><td>${i.t}</td><td>${i.v}</td><td>${i.w}</td></tr><tr><td colspan="3" style="font-size:11px">${i.src}</td></tr>`).join("")}</tbody></table>`})()}
+    ${repRisk(valgusRisk(p),"Valgus")}${repRisk(kraftRisk(p,null),"Kraft")}
+    <p style="font-size:12px">LSI = betroffenes ÷ gesundes Bein × 100. Zielbereich in der Rehabilitation ab 90 %. Messung mit inertialen Bewegungssensoren, kein Medizinprodukt.</p>`;
+  window.print();
+});
+$("#exportBtn").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify({patients,exported:new Date().toISOString()},null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`knie-sensor-sicherung-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+});
+$("#importFile").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!Array.isArray(d.patients))throw 0;
+    const ids=new Set(patients.map(p=>p.id));d.patients.forEach(p=>{if(!ids.has(p.id))patients.push(p)});save();renderPatients();flash(`${d.patients.length} Patienten aus der Sicherung übernommen.`)}
+  catch(err){flash("Die Datei ist keine gültige Knie-Sensor-Sicherung.")}
+  e.target.value="";
+});
+
+/* ---------- Start ---------- */
+$("#demoToggle").addEventListener("change",e=>setDemo(e.target.checked));
+$$(".sportsel").forEach(sel=>sel.innerHTML=SPORTS.map(x=>`<option value="${x.id}">${x.name}</option>`).join(""));
+buildDial();initBanner();renderSensors();renderPatients();setTab("flex");requestAnimationFrame(loop);
+if(!btSupported||inFrame){$("#demoToggle").checked=true;setDemo(true)}
+</script>
+
+</body></html>
