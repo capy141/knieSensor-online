@@ -598,19 +598,20 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const uuidShort=u=>/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.test(u)?"0x"+u.slice(4,8).toUpperCase():u;
 async function findChars(server){
   // Chrome auf Android liefert die Dienste direkt nach dem Verbinden oft noch nicht. Deshalb mehrfach versuchen.
-  let seen=[];
-  for(let attempt=0;attempt<4;attempt++){
-    if(attempt)await sleep(700*attempt);
-    if(!server.connected){try{await server.connect()}catch(e){}}
+  let seen=[],errs=[];
+  const note=(where,e)=>{const m=where+": "+((e&&(e.name?e.name+" ":"")+(e.message||""))||"?").trim();if(!errs.includes(m))errs.push(m)};
+  for(let attempt=0;attempt<6;attempt++){
+    if(attempt)await sleep(800*attempt);
+    if(!server.connected){try{server=await server.connect();await sleep(500)}catch(e){note("Verbinden",e);continue}}
     let services=[];
-    try{services=await server.getPrimaryServices()}catch(e){
-      for(const su of BLE_SERVICES){try{services.push(await server.getPrimaryService(su))}catch(e2){}}
-    }
+    try{services=await server.getPrimaryServices()}catch(e){note("Dienste",e)}
+    if(!services.length){for(const su of BLE_SERVICES){try{services.push(await server.getPrimaryService(su))}catch(e2){if(su===0xffe5)note("Dienst FFE5",e2)}}}
     seen=services.map(s=>uuidShort(s.uuid));
+    findChars.errs=errs;
     let notify=null,write=null;
     const ordered=[...services].sort((a,b)=>(b.uuid.startsWith("0000ffe5")?1:0)-(a.uuid.startsWith("0000ffe5")?1:0));
     for(const s of ordered){
-      let chars=[];try{chars=await s.getCharacteristics()}catch(e){continue}
+      let chars=[];try{chars=await s.getCharacteristics()}catch(e){note("Kanäle "+uuidShort(s.uuid),e);continue}
       const n=chars.find(c=>c.uuid.startsWith("0000ffe4"))||chars.find(c=>c.properties.notify);
       const w=chars.find(c=>c.uuid.startsWith("0000ffe9"))||chars.find(c=>c.properties.writeWithoutResponse||c.properties.write);
       if(n&&!notify){notify=n;write=w||write}
@@ -618,6 +619,7 @@ async function findChars(server){
     }
     if(notify)return {notify,write,seen};
   }
+  findChars.errs=errs;
   return {notify:null,write:null,seen};
 }
 async function attach(sensor){
@@ -626,8 +628,9 @@ async function attach(sensor){
   const {notify,write,seen}=await findChars(server);
   if(!notify){
     try{sensor.device.gatt.disconnect()}catch(e){}
-    throw new Error("Verbunden, aber keine Messdaten gefunden. "+(seen.length?"Gefundene Dienste: "+seen.join(", ")+". ":"Das Gerät hat keine Dienste gemeldet. ")+
-      "Bitte prüfen: 1. Ist der Sensor noch mit der WitMotion-App oder einem anderen Gerät verbunden? Dann dort trennen. 2. In den Android-Bluetooth-Einstellungen den Sensor nicht koppeln bzw. „Entkoppeln“. 3. Sensor aus- und einschalten und erneut verbinden.");
+    const errs=(findChars.errs||[]).slice(0,3).join(" · ");
+    throw new Error("Verbunden, aber keine Messdaten gefunden. "+(seen.length?"Gefundene Dienste: "+seen.join(", ")+". ":"Das Gerät hat keine Dienste gemeldet. ")+(errs?"Technisch: "+errs+". ":"")+
+      "Bitte prüfen: 1. Ist der Sensor noch mit der WitMotion-App oder einem anderen Gerät verbunden? Dann dort trennen. 2. In den Android-Bluetooth-Einstellungen den Sensor nicht koppeln bzw. „Entkoppeln“. 3. Bluetooth am Handy aus- und wieder einschalten, Sensor aus- und einschalten, dann erneut verbinden.");
   }
   sensor.write=write;sensor.reset();
   notify.addEventListener("characteristicvaluechanged",e=>{const v=e.target.value;sensor.feed(new Uint8Array(v.buffer,v.byteOffset,v.byteLength))});
