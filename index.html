@@ -593,7 +593,12 @@ async function sendCmd(sensor,bytes){
   catch(e){try{await sensor.write.writeValue(d)}catch(e2){}}
 }
 /* Dienste: WitMotion BLE 5.0 nutzt 0xFFE5 (Notify 0xFFE4, Write 0xFFE9). Weitere UART-Dienste nur als Rückfallebene. */
-const BLE_SERVICES=[0xffe5,0xffe0,0xfff0,"6e400001-b5a3-f393-e0a9-e50e24dcca9e","49535343-fe7d-4ae5-8fa9-9fafd205e455"];
+const BLE_SERVICES=(()=>{const a=[0xffe5];
+  for(let u=0xffe0;u<=0xffef;u++)a.push(u);for(let u=0xfff0;u<=0xfffc;u++)a.push(u);for(let u=0xff00;u<=0xff0f;u++)a.push(u);
+  a.push(0xffb0,0xffc0,0xffd0,0xfee7,0xfee0,0xae00,0xae30,0x18f0,
+    "6e400001-b5a3-f393-e0a9-e50e24dcca9e","49535343-fe7d-4ae5-8fa9-9fafd205e455","0000fff0-0000-1000-8000-00805f9b34fb",
+    "0000ffe5-0000-1000-8000-00805f9a34fb","0000ffe0-0000-1000-8000-00805f9a34fb");
+  return [...new Set(a)]})();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const uuidShort=u=>/^0000([0-9a-f]{4})-0000-1000-8000-00805f9b34fb$/i.test(u)?"0x"+u.slice(4,8).toUpperCase():u;
 async function findChars(server){
