@@ -1,6 +1,6 @@
 # Projektmanifest: Knie Sensor
 
-Stand: 20.11.2026 · Zusammengefasst aus allen Chats im Claude-Projekt „Knie Sensor“
+Stand: 04.12.2026 · Zusammengefasst aus allen Chats im Claude-Projekt „Knie Sensor“
 
 ---
 
@@ -53,16 +53,21 @@ Stand: 20.11.2026 · Zusammengefasst aus allen Chats im Claude-Projekt „Knie S
 - Ein Beispielpatient („VKB rechts“) ist mit Demodaten vorhanden.
 - Im **Demo-Modus** liefern simulierte Sensoren Daten, sodass man alles ohne Hardware testen kann.
 
-**Flexion / Extension (ein Reiter, Neutral-Null-Methode)**
-- Angabe als Extension/Flexion: `5–0–140` heißt 5° Überstreckung und 140° Flexion. `0–10–120` heißt Streckdefizit von 10°, die Nullstellung wird nicht erreicht.
-- Eine Messung erfasst beides: Start, Knie maximal beugen, dann maximal strecken, Stopp. Gespeichert werden Flexion (aktiv oder passiv) und Extension zusammen.
-- **Nullpunkt, Variante 1 „Gesunde Seite gestreckt“** (Standard bei einseitiger Verletzung): Sensoren am gesunden Bein, Rückenlage, Bein entspannt gestreckt, nullen. Annahme: Das gesunde Knie erreicht 0°. Erst die gesunde, dann die betroffene Seite messen. Der Nullpunkt bleibt beim Umsetzen der Sensoren erhalten und gilt nur für diesen Patienten. Der Seitenvergleich hängt nicht von der Annahme ab, nur die absoluten Werte.
-- **Nullpunkt, Variante 2 „Abgleich Tisch/Liege/Wand“** (Prävention oder beidseitig): beide Sensoren hochkant auf Tisch oder Liege oder flach an die Wand, flache Seite und Ladebuchse gleich ausgerichtet. Die leichte Schräge der Gehäuse stört nicht.
-- Liegt ein Sensor beim Nullen flach, lehnt die App den Nullpunkt ab, weil der Winkel dann nicht bestimmbar ist.
-- Mit 4 Sensoren gleichzeitig zu messen bringt für die Referenz nichts: Jedes Sensorpaar hat einen eigenen Versatz und bräuchte einen eigenen Abgleich. Deshalb bleibt es bei 2 Sensoren, die umgesetzt werden.
-- Gespeichert wird weiter als Streckdefizit (`value`) und Überstreckung (`hyper`), zusätzlich die Art des Nullpunkts (`zero`).
-- Seitenvergleich Extension: gesundes minus betroffenes Bein, fehlende Überstreckung zählt mit. Bis 2° unauffällig, bis 5° gelb, darüber rot.
-- Ergebnisse und Bericht zeigen je Seite die Zeile „Ext./Flex.“ mit dem besten Wert vom letzten Messtag.
+**Beweglichkeit (Meloq EasyAngle, Neutral-Null-Methode)** · seit 04.12.2026
+- Die Messung von Beugung und Streckung mit den WitMotion-Sensoren lieferte keine brauchbaren Werte. Seit 04.12.2026 wird mit dem digitalen Goniometer **Meloq EasyAngle** gemessen und der Wert eingetippt. Die Sensoren bleiben für Jump, Side Hop und Valgus.
+- Foto vom Display mit automatischer Zahlenerkennung wurde verworfen: Eintippen ist schneller, und Lesefehler würden im Verlauf nicht auffallen.
+- Geführter Ablauf, Reihenfolge spart Lagewechsel, gesunde Seite zuerst:
+  1. Extension passiv: Rückenlage, Rolle unter der Ferse, Oberschenkel locker (`streck`)
+  2. Extension aktiv: gleiche Lagerung, Quadrizeps maximal anspannen (`streck_a`)
+  3. Flexion aktiv: Fersengleiten (`flex_aktiv`)
+  4. Flexion passiv: Therapeut bis Endgefühl (`flex_passiv`)
+  5. Prone Hang: Bauchlage, Kniescheibe frei über der Kante, 1 Minute hängen (`prone`)
+- Jeder Schritt zeigt eine Zeichnung mit Lagerung und Messpunkten: Oberschenkel Trochanter major → Epicondylus lateralis femoris, Unterschenkel Fibulaköpfchen → Malleolus lateralis. Dazu der Ablauf am Gerät: Taste, Oberschenkel, Taste, Unterschenkel, Taste, großen Wert ablesen (die kleine Zahl ist 180° minus Winkel).
+- Bei der Streckung wählt der Therapeut Streckdefizit oder Überstreckung. Plausibilitätsprüfung, bei ungewöhnlichen Werten muss man zweimal bestätigen.
+- Im Schritt und in der Zusammenfassung steht der Wert vom letzten Messtag mit der Änderung. Änderungen unter 6° gelten als Messfehler (Svensson 2019: ICC 0,99, SDD 5,9°).
+- Zusammenfassung nach NNM je Seite: Ext./Flex. aktiv und passiv, Prone Hang, Extension Lag (passiv − aktiv). Hinweis, wenn passiv kleiner als aktiv ist. Gespeichert wird erst mit „Alles speichern“ (`dev: "EasyAngle"`).
+- Startseite des Reiters: Auswahl der Tests und Seiten, Verlaufstabelle aller Messtage nach NNM.
+- Ergebnisse und Bericht zeigen Extension passiv, Extension aktiv und Prone Hang als eigene Zeilen (Seitendifferenz bis 2° unauffällig, bis 5° gelb), dazu „Ext./Flex. aktiv“ und „passiv“ nach NNM. Der Reha-Plan nutzt weiter die passive Extension.
 
 **Vertical Jump**
 - Einbeinig, Hände in der Hüfte, Sensor am Unterschenkel, Aufnahme über 6 s.

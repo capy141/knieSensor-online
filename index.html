@@ -79,6 +79,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip.ok{background:var(--ok-bg);color:var(--ok)}
 .chip.warn{background:var(--warn-bg);color:var(--warn)}
 .chip.crit{background:var(--crit-bg);color:var(--crit)}
+.chip.crit{display:inline-flex;grid-template-columns:none;padding:1px 9px;border-top:none}
 .chip.mute{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
 details{border-top:1px solid var(--line);padding-top:10px}
 summary{cursor:pointer;font-weight:500;color:var(--ink-2)}
@@ -116,6 +117,26 @@ details ol{margin:8px 0 0;padding-left:20px;color:var(--ink-2);font-size:14px;di
 .result{border:1.5px solid var(--accent);border-radius:var(--r);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .result .v{font-family:var(--f-mono);font-size:26px}
 .msg{font-size:14px;color:var(--crit)}
+/* Beweglichkeit (EasyAngle) */
+.rom-prog{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.rom-prog i{display:block;height:100%;background:var(--accent);transition:width .2s}
+.rom-title{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.rom-title h3{font-size:21px}
+.rom-fig{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
+.rom-legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink-2);justify-content:center}
+.rom-legend b{font-family:var(--f-mono);color:var(--crit)}
+.rom-ea{margin:0;padding-left:20px;font-size:14px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}
+.rom-ea b{color:var(--ink);font-weight:600}
+.rom-entry{border:1.5px solid var(--accent);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.rom-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rom-in input{font-family:var(--f-mono);font-size:40px;line-height:1;width:150px;text-align:right;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.rom-in .deg{font-family:var(--f-mono);font-size:28px;color:var(--muted)}
+.rom-prev{font-size:14px;color:var(--ink-2);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rom-list{display:flex;flex-direction:column}
+.rom-list .h{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.rom-hist td{vertical-align:top}
+.rom-hist td{font-size:13px;padding:8px 6px}.rom-hist b{white-space:nowrap}
+.rom-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 
 /* Sprung */
 .chart{width:100%;height:190px;display:block;background:var(--surface-2);border-radius:8px}
@@ -204,7 +225,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body
   <header class="top">
     <div class="brand">
       <h1>Knie Sensor</h1>
-      <p>Funktionstests Knie mit zwei WitMotion-Sensoren</p>
+      <p>Funktionstests Knie: EasyAngle, WitMotion-Sensoren und Meloq</p>
     </div>
     <label class="switch" for="demoToggle"><input type="checkbox" id="demoToggle"> Demo-Modus</label>
   </header>
@@ -261,7 +282,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body
 
     <section class="panel" aria-label="Tests">
       <div class="tabs" role="tablist">
-        <button role="tab" id="tab-flex" aria-selected="true" data-tab="flex">Flexion / Extension</button>
+        <button role="tab" id="tab-flex" aria-selected="true" data-tab="flex">Beweglichkeit</button>
         <button role="tab" id="tab-jump" aria-selected="false" data-tab="jump">Vertical Jump</button>
         <button role="tab" id="tab-hop" aria-selected="false" data-tab="hop">Side Hop</button>
         <button role="tab" id="tab-yb" aria-selected="false" data-tab="yb">Y-Balance</button>
@@ -280,48 +301,8 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body
         <span id="sideHint" class="note"></span>
       </div>
 
-      <!-- Winkel (Flexion + Extension, Neutral-Null-Methode) -->
-      <div id="angleView">
-        <div class="gonio">
-          <svg id="dial" viewBox="0 0 320 250" role="img" aria-label="Goniometer mit aktuellem Kniewinkel"></svg>
-          <div class="readout">
-            <div><span class="label" id="liveLabel">Kniewinkel live</span>
-              <div class="big" id="liveAngle">–<small>°</small></div></div>
-            <div class="stats">
-              <div class="stat"><span class="label">Max. Flexion</span><div class="v" id="statMax">–</div></div>
-              <div class="stat"><span class="label">Extension (NNM)</span><div class="v" id="statMin">–</div></div>
-            </div>
-            <div class="row" id="zeroInfo"></div>
-          </div>
-        </div>
-
-        <div class="row" id="modeRow" style="margin-top:14px">
-          <span class="label">Modus</span>
-          <div class="seg" id="modeSeg" role="group" aria-label="Messmodus">
-            <button type="button" data-v="aktiv" aria-pressed="true">Aktiv</button>
-            <button type="button" data-v="passiv" aria-pressed="false">Passiv</button>
-          </div>
-        </div>
-
-        <div class="row" style="margin-top:14px">
-          <span class="label">Nullpunkt</span>
-          <div class="seg" id="zeroSeg" role="group" aria-label="Nullpunkt">
-            <button type="button" data-v="gesund" aria-pressed="true">Gesunde Seite gestreckt</button>
-            <button type="button" data-v="wand" aria-pressed="false">Abgleich Tisch/Liege/Wand</button>
-          </div>
-        </div>
-
-        <div class="steps" style="margin-top:14px">
-          <div class="step" id="step1"><span class="n">1</span><div><p id="step1Text"></p><div class="row" style="margin-top:6px"><button class="btn" id="zeroBtn" type="button">Nullpunkt setzen</button></div></div></div>
-          <div class="step" id="step2"><span class="n">2</span><div><p id="step2Text"></p><div class="row" style="margin-top:6px"><button class="btn primary" id="runBtn" type="button">Messung starten</button></div></div></div>
-        </div>
-        <p class="msg" id="angleMsg" hidden></p>
-        <div class="result" id="angleResult" hidden style="margin-top:14px">
-          <div><span class="label" id="angleResLabel"></span><div class="v" id="angleResVal"></div></div>
-          <div class="row"><button class="btn primary" id="angleSave" type="button">Speichern</button><button class="btn" id="angleDiscard" type="button">Verwerfen</button></div>
-        </div>
-        <p class="note" style="margin-top:10px">Angabe nach der <b>Neutral-Null-Methode</b> als Extension/Flexion: <b>5–0–140</b> heißt 5° Überstreckung, 0° wird durchlaufen, 140° Flexion. <b>0–10–120</b> heißt Streckdefizit von 10°, die Nullstellung wird nicht erreicht. Die Nullstellung ist das gestreckte Bein (Oberschenkel und Unterschenkel in einer Linie). Beim Nullpunkt an der gesunden Seite gilt deren entspannt gestreckte Stellung als 0°. Der Seitenvergleich der Extension hängt von dieser Annahme nicht ab.</p>
-      </div>
+      <!-- Beweglichkeit: geführte Messung mit Meloq EasyAngle, Neutral-Null-Methode -->
+      <div id="romView" class="view"></div>
 
       <!-- Sprung -->
       <div id="jumpView" class="view" hidden>
@@ -760,7 +741,8 @@ setInterval(()=>renderSensors(),2000);
 
 /* ---------- Patienten & Ergebnisse ---------- */
 const TESTS={flex_aktiv:{label:"Knie-Flexion aktiv",unit:"°",kind:"lsi",best:"max"},flex_passiv:{label:"Knie-Flexion passiv",unit:"°",kind:"lsi",best:"max"},
-  streck:{label:"Knie-Extension (Ext.–0)",unit:"°",kind:"diff",best:"max"},jump:{label:"Vertical Jump",unit:"cm",kind:"lsi",best:"max",dec:1},
+  streck:{label:"Knie-Extension passiv",unit:"°",kind:"diff",best:"max"},streck_a:{label:"Knie-Extension aktiv",unit:"°",kind:"diff",best:"max"},
+  prone:{label:"Prone Hang (Extension)",unit:"°",kind:"diff",best:"max"},jump:{label:"Vertical Jump",unit:"cm",kind:"lsi",best:"max",dec:1},
   sidehop:{label:"Side Hop (30 s)",unit:"Sprünge",kind:"lsi",best:"max"},
   ybal:{label:"Y-Balance Composite",unit:"%",kind:"lsi",best:"max",dec:1},
   ybal_ant:{label:"Y-Balance anterior",unit:"cm",kind:"absdiff",best:"max",dec:1,limit:4},
@@ -799,6 +781,13 @@ let curId=store.get("cur",patients[0]?.id);
   dp.results.push({id:"r25",date:"2026-11-10",test:"quad",side:"links",value:52.4},{id:"r26",date:"2026-11-10",test:"quad",side:"rechts",value:40.1},
     {id:"r27",date:"2026-11-10",test:"ham",side:"links",value:30.2},{id:"r28",date:"2026-11-10",test:"ham",side:"rechts",value:24.8});
   store.set("patients",patients)}}
+{const dp=patients.find(p=>p.id==="demo");if(dp&&!dp.v4){dp.v4=true;const E=(id,date,test,side,e)=>({id,date,test,side,value:Math.max(0,-e),hyper:Math.max(0,e),dev:"EasyAngle"});
+  dp.results.push(E("r29","2026-10-15","streck","links",0),E("r30","2026-10-15","streck","rechts",-9),
+    {id:"r31",date:"2026-10-15",test:"flex_passiv",side:"links",value:141,dev:"EasyAngle"},{id:"r32",date:"2026-10-15",test:"flex_passiv",side:"rechts",value:104,dev:"EasyAngle"},
+    E("r33","2026-11-10","streck_a","links",0),E("r34","2026-11-10","streck_a","rechts",-7),
+    {id:"r35",date:"2026-11-10",test:"flex_passiv",side:"links",value:142,dev:"EasyAngle"},{id:"r36",date:"2026-11-10",test:"flex_passiv",side:"rechts",value:124,dev:"EasyAngle"},
+    E("r37","2026-11-10","prone","links",2),E("r38","2026-11-10","prone","rechts",-5));
+  store.set("patients",patients)}}
 const curPatient=()=>patients.find(p=>p.id===curId)||null;
 const save=()=>{store.set("patients",patients);store.set("cur",curId)};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -811,14 +800,15 @@ function addResult(test,value,extra){
 }
 /* Neutral-Null-Methode: Extension vorzeichenbehaftet, positiv = Überstreckung, negativ = Streckdefizit.
    Gespeichert bleibt beim Test "streck" value = Streckdefizit (≥ 0) und hyper = Überstreckung, wie bisher. */
+const EXT_TESTS=["streck","streck_a","prone"],isExt=t=>EXT_TESTS.includes(t);
 const extOf=r=>r.hyper>0?r.hyper:0-(r.value||0)+0;
 const nnmExt=e=>e==null||isNaN(e)?"?–0":(e=e+0)>=0?`${fmt(e)}–0`:`0–${fmt(-e)}`;
 const nnm=(e,f)=>(e==null?"?–0":nnmExt(e))+"–"+(f==null?"?":fmt(f));
 const extWord=e=>e>0?`Überstreckung ${fmt(e)}°`:e<0?`Streckdefizit ${fmt(-e)}°`:"volle Streckung";
-const valTxt=(test,v)=>test==="streck"?nnmExt(v):fmt(v,TESTS[test].dec||0)+U(TESTS[test]);
+const valTxt=(test,v)=>isExt(test)?nnmExt(v):fmt(v,TESTS[test].dec||0)+U(TESTS[test]);
 function bestOf(p,test,side){
   const rs=p.results.filter(r=>r.test===test&&r.side===side);if(!rs.length)return null;
-  const val=r=>test==="streck"?extOf(r):r.value;
+  const val=r=>isExt(test)?extOf(r):r.value;
   const last=rs.map(r=>r.date).sort().pop(),day=rs.filter(r=>r.date===last).map(val);
   return {value:TESTS[test].best==="min"?Math.min(...day):Math.max(...day),date:last};
 }
@@ -848,19 +838,19 @@ function evaluate(p,test){
 }
 function nnmRow(p,mode){
   const o={};let any=false;
-  for(const sd of ["links","rechts"]){const e=bestOf(p,"streck",sd),f=bestOf(p,"flex_"+mode,sd);
+  const et=mode==="aktiv"?"streck_a":"streck";
+  for(const sd of ["links","rechts"]){const e=bestOf(p,et,sd),f=bestOf(p,"flex_"+mode,sd);
     if(e||f)any=true;o[sd]=e||f?nnm(e&&e.value,f&&f.value):"–"}
-  return any&&(bestOf(p,"flex_"+mode,"links")||bestOf(p,"flex_"+mode,"rechts"))?o:null;
+  return any?o:null;
 }
 function renderPatients(){
-  S.zeroChoice=null;renderSteps();
   const sel=$("#patSelect");sel.innerHTML=patients.map(p=>`<option value="${p.id}">${esc(p.name)}${p.demo?" (Beispiel)":""}</option>`).join("")||'<option value="">Noch kein Patient</option>';
   sel.value=curId||"";
   const p=curPatient();
   $("#patNote").textContent=p?`Betroffen: ${p.injured==="keine"?"keins (Prävention)":p.injured==="links"?"linkes Bein":"rechtes Bein"} · ${p.results.length} Messungen`:"Lege einen Patienten an, um Messungen zu speichern.";
   $("#patSport").value=p?(p.sport||"allg"):"allg";$("#patSex").value=p?(p.sex||""):"";
   $("#patSport").disabled=$("#patSex").disabled=!p;
-  $("#delPatBtn").disabled=!p;renderSideHint();renderResults();fillYB();fillKraft();resetValgusData();renderValgusPanels();S.rpRel=null;renderPlan();
+  $("#delPatBtn").disabled=!p;renderSideHint();renderResults();fillYB();fillKraft();resetValgusData();renderValgusPanels();S.rpRel=null;renderPlan();renderRom();
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 $("#patSelect").addEventListener("change",e=>{curId=e.target.value;save();renderPatients()});
@@ -890,7 +880,7 @@ function renderResults(){
   for(const k in TESTS){
     const t=TESTS[k],e=evaluate(p,k),c=v=>v?`${valTxt(k,v.value)}<span class="sub">${deDate(v.date)}</span>`:"–";
     html+=`<tr><td>${t.label}</td><td class="num">${c(e.L)}</td><td class="num">${c(e.R)}</td><td class="num">${e.txt}</td><td><span class="chip ${e.cls}">${e.word}</span></td></tr>`;
-    if(k==="streck")for(const m of ["aktiv","passiv"]){const n=nnmRow(p,m);if(n)html+=`<tr><td>Ext./Flex. ${m} (Neutral-Null-Methode)</td><td class="num">${n.links}</td><td class="num">${n.rechts}</td><td class="num"></td><td></td></tr>`}
+    if(k==="prone")for(const m of ["aktiv","passiv"]){const n=nnmRow(p,m);if(n)html+=`<tr><td>Ext./Flex. ${m} (Neutral-Null-Methode)</td><td class="num">${n.links}</td><td class="num">${n.rechts}</td><td class="num"></td><td></td></tr>`}
   }
   tb.innerHTML=html+"</tbody>";
   const rr=ybRisk(p,{links:latestYB(p,"links"),rechts:latestYB(p,"rechts")});
@@ -898,7 +888,7 @@ function renderResults(){
   $("#resValgus").innerHTML=genRiskHTML("Valgus Risiko","Single-Leg Triple Vertical Hop",valgusRisk(p),"Noch keine Valgus-Messung.",VALGUS_FOOT);
   $("#resKraft").innerHTML=genRiskHTML("Kraft Risiko","Hüfte und Oberschenkel",kraftRisk(p,null),"Noch keine Kraftmessung.","");
   const rs=[...p.results].sort((a,b)=>b.date.localeCompare(a.date));
-  hist.innerHTML=rs.length?rs.map(r=>`<div class="h"><span>${deDate(r.date)} · ${TESTS[r.test].label} · ${r.side==="links"?"Links":"Rechts"}</span><span class="num">${r.test==="streck"?nnmExt(extOf(r)):fmt(r.value,TESTS[r.test].dec||0)+U(TESTS[r.test])}</span><button class="btn small danger" data-del="${r.id}" type="button">Löschen</button></div>`).join(""):'<p class="note">Noch keine Messungen.</p>';
+  hist.innerHTML=rs.length?rs.map(r=>`<div class="h"><span>${deDate(r.date)} · ${TESTS[r.test].label} · ${r.side==="links"?"Links":"Rechts"}</span><span class="num">${isExt(r.test)?nnmExt(extOf(r)):fmt(r.value,TESTS[r.test].dec||0)+U(TESTS[r.test])}</span><button class="btn small danger" data-del="${r.id}" type="button">Löschen</button></div>`).join(""):'<p class="note">Noch keine Messungen.</p>';
 }
 $("#hist").addEventListener("click",e=>{
   const b=e.target.closest("[data-del]");if(!b)return;
@@ -908,123 +898,249 @@ $("#hist").addEventListener("click",e=>{
 
 /* ---------- Segmente, Tabs ---------- */
 function segBind(sel,cb){$(sel).addEventListener("click",e=>{const b=e.target.closest("button[data-v]");if(!b)return;$$(sel+" button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));cb(b.dataset.v)})}
-segBind("#sideSeg",v=>{S.side=v;S.sign=0;renderSteps();S.attempts=[];renderAttempts();renderSideHint();resetAngle();S.pendingHop=null;renderHopResult();$("#hopCount").textContent="–";fillYB();fillKraft();if(!S.rec)resetValgusData()});
-segBind("#modeSeg",v=>{S.mode=v;renderSteps()});
+segBind("#sideSeg",v=>{S.side=v;S.sign=0;S.attempts=[];renderAttempts();renderSideHint();S.pendingHop=null;renderHopResult();$("#hopCount").textContent="–";fillYB();fillKraft();if(!S.rec)resetValgusData()});
 function renderSideHint(){const p=curPatient();$("#sideHint").textContent=p&&p.injured!=="keine"?(p.injured===S.side?"Betroffenes Bein":"Gesundes Bein (Referenz)"):""}
 $(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;setTab(b.dataset.tab)});
 function setTab(t){
   S.tab=t;$$(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t?"true":"false"));
-  $("#angleView").hidden=!(t==="flex"||t==="streck");$("#jumpView").hidden=t!=="jump";$("#resView").hidden=t!=="res";
+  $("#romView").hidden=t!=="flex";$("#jumpView").hidden=t!=="jump";$("#resView").hidden=t!=="res";
   $("#hopView").hidden=t!=="hop";$("#ybView").hidden=t!=="yb";$("#valgusView").hidden=t!=="valgus";$("#kraftView").hidden=t!=="kraft";$("#planView").hidden=t!=="plan";
   if(t!=="valgus"&&V.stream)camOff();
-  $("#sideBar").hidden=t==="res"||t==="plan";
-  resetAngle();renderSteps();if(t==="jump")drawJump();if(t==="hop")drawHop();if(t==="yb")renderYB();if(t==="res")renderResults();if(t==="kraft")renderKraft();if(t==="plan")renderPlan();if(t==="valgus"){renderVZero();renderValgusPanels();const d=V.data;drawValgus(d?d.samples:[],d?d.rate:100,d?d.lands:[])}
+  $("#sideBar").hidden=t==="res"||t==="plan"||t==="flex";
+  if(t==="flex")renderRom();if(t==="jump")drawJump();if(t==="hop")drawHop();if(t==="yb")renderYB();if(t==="res")renderResults();if(t==="kraft")renderKraft();if(t==="plan")renderPlan();if(t==="valgus"){renderVZero();renderValgusPanels();const d=V.data;drawValgus(d?d.samples:[],d?d.rate:100,d?d.lands:[])}
 }
 
-/* ---------- Winkelmessung ---------- */
+/* ---------- Kniewinkel aus den Sensoren (nur noch für die Landungserkennung beim Valgus-Test) ---------- */
 function kneeRaw(){
   const th=S.thigh,sh=S.shank;if(!th.live&&!sh.live)return null;
   return wrap((th.live?th.incl:0)-(sh.live?sh.incl:0)-S.offset);
 }
-/* Nullpunkt: "gesund" = gesunde Seite gestreckt gilt als 0°, "wand" = Abgleich auf Tisch, Liege oder an der Wand, "bein" = alter Nullpunkt am gestreckten Bein */
 const healthySide=()=>{const p=curPatient();return p&&(p.injured==="links"||p.injured==="rechts")?(p.injured==="links"?"rechts":"links"):null};
-const zeroValid=()=>!!S.zeroMethod&&(S.zeroMethod!=="gesund"||S.zeroPat===curId);
-const ZERO_NAME={gesund:"gesunde Seite gestreckt",wand:"Abgleich Tisch/Liege/Wand",bein:"Bein gestreckt"};
-function renderSteps(){
-  const hs=healthySide();
-  if(!hs&&S.zeroChoice==="gesund")S.zeroChoice="wand";
-  if(!S.zeroChoice)S.zeroChoice=hs?"gesund":"wand";
-  $$("#zeroSeg button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.v===S.zeroChoice?"true":"false");if(b.dataset.v==="gesund")b.disabled=!hs});
-  $("#step1Text").innerHTML=S.zeroChoice==="gesund"
-    ?`<b>Nullpunkt an der gesunden Seite (${hs}):</b> Sensoren am gesunden Bein anlegen, Patient in Rückenlage, Bein entspannt gestreckt ablegen, ruhig halten und Nullpunkt setzen. Annahme: Das gesunde Knie erreicht 0°. Danach erst die gesunde, dann die betroffene Seite messen. Der Nullpunkt bleibt beim Umsetzen der Sensoren erhalten.`
-    :"<b>Abgleich vor dem Anlegen:</b> Beide Sensoren hochkant auf Tisch oder Liege stellen oder flach an die Wand halten. Flache Seite und Ladebuchse zeigen bei beiden in dieselbe Richtung, Klettbänder locker. Ruhig halten und Nullpunkt setzen.";
-  const zm=zeroValid()?S.zeroMethod:null,next=hs&&S.zeroMethod==="gesund"&&zm&&S.side!==hs&&!measuredToday(hs);
-  $("#step2Text").innerHTML=`Messung starten. Das Knie ${S.mode==="aktiv"?"<b>aktiv</b> durch den Patienten":"<b>passiv</b> durch dich"} zuerst <b>maximal beugen</b>, dann <b>maximal strecken</b>, beide Endstellungen etwa 1 Sekunde ruhig halten, dann stoppen. Gespeichert werden Flexion und Extension zusammen.`+
-    (next?` <span class="chip warn">Zuerst die gesunde Seite (${hs}) messen</span>`:"");
-  $("#step1").classList.toggle("done",!!zm);
-  $("#liveLabel").textContent="Kniewinkel live";
-  const z=$("#zeroInfo");
-  z.innerHTML=(!zm?'<span class="chip warn">Nullpunkt fehlt</span>'+(S.zeroMethod==="gesund"?'<span class="note">Der Nullpunkt der gesunden Seite gehört zu einem anderen Patienten.</span>':""):`<span class="chip ok">Nullpunkt: ${ZERO_NAME[zm]}${zm==="gesund"?" ("+S.zeroSide+")":""}</span>`)+
-    (zm==="bein"?'<span class="note">Bei Streckdefizit ist dieser Nullpunkt falsch. Besser neu nullen.</span>':"")+
-    (S.thigh.live&&S.shank.live?"":'<span class="chip mute">1-Sensor-Modus: Oberschenkel ruhig halten</span>');
-  $("#runBtn").textContent=S.session?"Stoppen":"Messung starten";
-}
-function measuredToday(side){const p=curPatient();return !!p&&p.results.some(r=>r.test==="streck"&&r.side===side&&r.date===today())}
-segBind("#zeroSeg",v=>{S.zeroChoice=v;hideMsg("#angleMsg");renderSteps()});
-$("#zeroBtn").addEventListener("click",()=>{
-  const th=S.thigh,sh=S.shank,hs=healthySide();
-  if(!th.live&&!sh.live){showMsg("#angleMsg","Kein Sensor liefert Daten. Erst verbinden oder den Demo-Modus einschalten.");return}
-  if([th,sh].some(s=>s.live&&s.planar<0.6)){showMsg("#angleMsg",S.zeroChoice==="gesund"
-    ?"Ein Sensor liegt fast waagerecht. Die flache Seite muss seitlich am Bein anliegen, der Patient liegt auf dem Rücken."
-    :"Ein Sensor liegt flach. So lässt sich nicht nullen. Beide Sensoren hochkant stellen oder flach an die Wand halten.");return}
-  if(S.zeroChoice==="gesund"){
-    if(!hs){showMsg("#angleMsg","Der Patient hat keine betroffene Seite. Bitte den Abgleich auf Tisch, Liege oder an der Wand nutzen.");return}
-    if(S.side!==hs){showMsg("#angleMsg",`Für diesen Nullpunkt oben das gesunde Bein (${hs}) wählen und die Sensoren dort anlegen.`);return}
-  }
-  // Demo-Sensoren haben keinen Versatz, das Demo-Knie bewegt sich aber ständig: deshalb dort 0 statt der aktuellen Stellung
-  if(!S.demo&&[th,sh].some(s=>s.live&&!s.still)){showMsg("#angleMsg","Sensoren bewegen sich noch. Ruhig halten und noch einmal Nullpunkt setzen.");return}
-  S.offset=S.demo?0:wrap((th.live?th.accS:0)-(sh.live?sh.accS:0));S.zeroMethod=S.zeroChoice;S.zeroPat=curId;S.zeroSide=S.side;S.sign=0;
-  store.set("offset",S.offset);store.set("zeroMethod",S.zeroMethod);store.set("zeroPat",S.zeroPat);store.set("zeroSide",S.zeroSide);
-  hideMsg("#angleMsg");renderSteps();flash(`Nullpunkt gesetzt (${ZERO_NAME[S.zeroMethod]}).`);
-});
-$("#runBtn").addEventListener("click",()=>{
-  hideMsg("#angleMsg");
-  if(S.session){finishAngle();return}
-  if(kneeRaw()==null){showMsg("#angleMsg","Kein Sensor liefert Daten. Erst verbinden oder den Demo-Modus einschalten.");return}
-  if(!zeroValid()){showMsg("#angleMsg","Bitte zuerst den Nullpunkt setzen.");return}
-  if(!S.demo&&Math.abs(kneeRaw())>30){showMsg("#angleMsg",`Die App misst gerade ${fmt(Math.abs(kneeRaw()))}°, obwohl die Messung mit gestrecktem Bein beginnen soll. Bein strecken. Bleibt der Wert hoch, ist ein Sensor anders herum angelegt als beim Nullen (Ladebuchse oder flache Seite verdreht). Dann Sensoren gleich ausrichten und neu nullen.`);return}
-  S.session={min:Infinity,max:-Infinity};$("#angleResult").hidden=true;renderSteps();
-});
-function kneeStatic(){
-  const th=S.thigh,sh=S.shank;if(!th.live&&!sh.live)return null;
-  if((th.live&&!th.still)||(sh.live&&!sh.still))return null;
-  return wrap((th.live?th.accS:0)-(sh.live?sh.accS:0)-S.offset);
-}
-function finishAngle(){
-  const s=S.session;S.session=null;renderSteps();
-  if(!isFinite(s.max)){showMsg("#angleMsg","Keine ruhige Endstellung erkannt. Die maximale Beugung und die maximale Streckung jeweils etwa 1 Sekunde ruhig halten.");return}
-  if(!S.sign){showMsg("#angleMsg","Keine Beugung erkannt. Das Knie muss mindestens 15° gebeugt werden, damit die Bewegungsrichtung feststeht.");return}
-  const max=Math.round(S.sign>0?s.max:-s.min),min=S.sign>0?s.min:-s.max,e=Math.round(-min);
-  if(max>165||e>25){showMsg("#angleMsg",`Unplausibles Ergebnis (${nnm(e,max)}), deshalb nicht übernommen. Bitte Sensoren prüfen: beide gleich ausgerichtet, fest angelegt, Nullpunkt neu setzen. Hilft das nicht, unter „Fehlersuche“ Rohdaten aufzeichnen.`);return}
-  S.pendingAngle={flex:max,ext:e,mode:S.mode,zero:S.zeroMethod};
-  $("#angleResLabel").textContent=`Ext./Flex. ${S.mode} ${S.side} (Neutral-Null-Methode)`;
-  $("#angleResVal").textContent=`${nnm(e,max)} · ${extWord(e)}`;
-  $("#angleResult").hidden=false;
-}
-$("#angleSave").addEventListener("click",()=>{const a=S.pendingAngle;if(!a)return;
-  if(addResult("flex_"+a.mode,a.flex,{zero:a.zero})){addResult("streck",Math.max(0,-a.ext),{hyper:Math.max(0,a.ext),zero:a.zero});$("#angleResult").hidden=true;S.pendingAngle=null;renderSteps()}});
-$("#angleDiscard").addEventListener("click",()=>{$("#angleResult").hidden=true;S.pendingAngle=null});
-function resetAngle(){S.session=null;S.pendingAngle=null;$("#angleResult").hidden=true;hideMsg("#angleMsg")}
 function showMsg(sel,t){const m=$(sel);m.textContent=t;m.hidden=false}
 function hideMsg(sel){$(sel).hidden=true}
 
-/* Goniometer zeichnen */
-const SVGNS="http://www.w3.org/2000/svg";
-const CX=170,CY=95,RA=112;
-function pt(deg,r){const a=deg/R2D;return [CX+r*Math.cos(a),CY+r*Math.sin(a)]}
-function buildDial(){
-  const svg=$("#dial");let h="";
-  const [ax,ay]=pt(-10,RA),[bx,by]=pt(150,RA);
-  h+=`<path d="M${ax} ${ay} A${RA} ${RA} 0 0 1 ${bx} ${by}" fill="none" stroke="var(--line)" stroke-width="10" stroke-linecap="round"/>`;
-  h+=`<path id="arcFill" fill="none" stroke="var(--shank)" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/>`;
-  for(let d=-10;d<=150;d+=10){const big=d%30===0,[x1,y1]=pt(d,RA+8),[x2,y2]=pt(d,RA+(big?17:13));
-    h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted)" stroke-width="${big?1.6:1}"/>`;
-    if(big){const [tx,ty]=pt(d,RA+30);h+=`<text x="${tx}" y="${ty+4}" text-anchor="middle" font-family="var(--f-mono)" font-size="11" fill="var(--muted)">${d}°</text>`}}
-  h+=`<line x1="${CX}" y1="${CY}" x2="${CX-140}" y2="${CY}" stroke="var(--thigh)" stroke-width="14" stroke-linecap="round"/>`;
-  h+=`<text x="${CX-130}" y="${CY-14}" font-family="var(--f-display)" font-size="12" font-weight="600" letter-spacing=".08em" fill="var(--thigh)">OBERSCHENKEL</text>`;
-  h+=`<path id="maxMark" fill="var(--ink)" d=""/>`;
-  h+=`<line id="shankLine" x1="${CX}" y1="${CY}" x2="${CX+125}" y2="${CY}" stroke="var(--shank)" stroke-width="14" stroke-linecap="round"/>`;
-  h+=`<circle cx="${CX}" cy="${CY}" r="11" fill="var(--surface)" stroke="var(--ink)" stroke-width="3"/>`;
-  svg.innerHTML=h;
+/* ---------- Beweglichkeit: geführte Messung mit dem Meloq EasyAngle ----------
+   Ablauf am Gerät: Taste, an Segment 1 anlegen, Taste, an Segment 2 anlegen, Taste, Winkel ablesen.
+   Gespeichert wie bisher: flex_aktiv / flex_passiv = Flexion in Grad,
+   streck (passiv), streck_a (aktiv), prone (Prone Hang): value = Streckdefizit, hyper = Überstreckung.
+   Messfehler: Svensson 2019, EasyAngle am Knie ICC 0,99, kleinste sicher erkennbare Änderung (SDD) 5,9°. */
+const ROM_SDD=6;
+const ROM={
+  streck:{name:"Extension passiv",short:"Ext. passiv",pos:"roll",kind:"ext",
+    setup:"Rückenlage, Hüfte gestreckt. Eine feste Rolle (etwa 10 cm) liegt unter der Ferse, die Kniekehle hängt frei. Der Patient lässt den Oberschenkel ganz locker. Nicht auf das Knie drücken, etwa 10 Sekunden absinken lassen.",
+    tip:"Erreicht das Knie die Nullstellung nicht, ist es ein Streckdefizit. Geht es über die gerade Linie hinaus, ist es eine Überstreckung."},
+  streck_a:{name:"Extension aktiv",short:"Ext. aktiv",pos:"roll",kind:"ext",
+    setup:"Gleiche Lagerung, Ferse bleibt auf der Rolle. Der Patient spannt den Oberschenkel maximal an und drückt das Knie durch, die Kniescheibe zieht nach oben. Spannung halten, bis du die zweite Taste gedrückt hast.",
+    tip:"Streckt das Knie aktiv weniger als passiv, fehlt die Ansteuerung des Quadrizeps (Extension Lag)."},
+  flex_aktiv:{name:"Flexion aktiv",short:"Flex. aktiv",pos:"flex",kind:"flex",
+    setup:"Rückenlage. Der Patient zieht die Ferse auf der Liege so weit wie möglich Richtung Gesäß (Fersengleiten). Keine Hilfe mit den Händen. Endstellung halten.",
+    tip:""},
+  flex_passiv:{name:"Flexion passiv",short:"Flex. passiv",pos:"flex",kind:"flex",
+    setup:"Rückenlage. Du schiebst die Ferse weiter Richtung Gesäß bis zum Endgefühl oder bis zur Schmerzgrenze. Die Hüfte darf mitbeugen. Stellung halten.",
+    tip:"Passiv ist meist einige Grad mehr als aktiv."},
+  prone:{name:"Prone Hang",short:"Prone Hang",pos:"prone",kind:"ext",
+    setup:"Bauchlage. Die Oberschenkel liegen bis knapp über der Kniescheibe auf der Liege, die Kniescheibe ist frei. Unterschenkel und Füße hängen locker über die Kante. Etwa 1 Minute hängen lassen, dann messen.",
+    tip:"Klassisch vergleicht man die Fersenhöhe in Zentimetern. Mit dem EasyAngle bekommst du direkt Grad pro Seite."}
+};
+const ROM_ORDER=["streck","streck_a","flex_aktiv","flex_passiv","prone"];
+const R={phase:"start",pat:null,tests:null,sides:"beide",steps:[],i:0,vals:{},dir:{},saved:false,arm:null};
+const romKey=(t,s)=>t+"|"+s;
+const sideName=s=>s==="links"?"Links":"Rechts";
+function sideTag(s){const p=curPatient();return p&&p.injured!=="keine"?(p.injured===s?"betroffen":"gesund"):""}
+function romSides(){if(R.sides!=="beide")return [R.sides];const hs=healthySide();return hs?[hs,hs==="links"?"rechts":"links"]:["links","rechts"]}
+function romTests(){if(!R.tests){const t=store.get("romTests",null);R.tests=Array.isArray(t)&&t.length?t.filter(x=>ROM[x]):ROM_ORDER.slice()}return R.tests}
+function romReset(){Object.assign(R,{phase:"start",pat:curId,steps:[],i:0,vals:{},dir:{},saved:false,arm:null})}
+
+/* Bestwert eines Tages, und der letzte Messtag vor heute (für den Verlauf) */
+function dayBest(p,test,side,date){
+  const rs=p.results.filter(r=>r.test===test&&r.side===side&&r.date===date);if(!rs.length)return null;
+  return Math.max(...rs.map(r=>isExt(test)?extOf(r):r.value));
 }
-function drawDial(angle,maxA){
-  const a=angle==null?0:Math.max(-10,Math.min(150,angle));
-  const [x,y]=pt(a,125);const l=$("#shankLine");l.setAttribute("x2",x);l.setAttribute("y2",y);l.setAttribute("stroke-opacity",angle==null?.25:1);
-  const f=$("#arcFill");
-  if(angle==null||a<=0)f.setAttribute("d","");else{const [sx,sy]=pt(0,RA),[ex,ey]=pt(a,RA);f.setAttribute("d",`M${sx} ${sy} A${RA} ${RA} 0 ${a>180?1:0} 1 ${ex} ${ey}`)}
-  const m=$("#maxMark");
-  if(maxA==null||!isFinite(maxA))m.setAttribute("d","");else{const mm=Math.max(-10,Math.min(150,maxA)),[p1x,p1y]=pt(mm,RA-8),[p2x,p2y]=pt(mm-3,RA-20),[p3x,p3y]=pt(mm+3,RA-20);m.setAttribute("d",`M${p1x} ${p1y}L${p2x} ${p2y}L${p3x} ${p3y}Z`)}
+function romPrev(p,test,side){
+  if(!p)return null;const td=today();
+  const ds=p.results.filter(r=>r.test===test&&r.side===side&&r.date<td).map(r=>r.date).sort();
+  if(!ds.length)return null;const d=ds.pop();return {date:d,value:dayBest(p,test,side,d)};
 }
+const romFmt=(t,v)=>v==null?"–":ROM[t].kind==="ext"?extWord(v):fmt(v)+"°";
+function deltaChip(d){
+  if(d==null)return "";d=Math.round(d)+0;
+  const big=Math.abs(d)>=ROM_SDD,txt=(d>0?"+":"")+fmt(d)+"°";
+  return big?`<span class="chip ${d>0?"ok":"crit"}">${txt} · ${d>0?"besser":"schlechter"}</span>`:`<span class="chip mute">${txt} · im Messfehler</span>`;
+}
+
+/* Zeichnung der Lagerung mit Messpunkten und Position des EasyAngle */
+function romFig(pos){
+  const ty=132,hip=[118,ty-11];let knee,ank,foot,extra="",tEnd=352;
+  if(pos==="roll"){knee=[214,ty-20];ank=[304,ty-30];foot=[311,ty-48];extra=`<circle cx="306" cy="${ty-11}" r="11" fill="var(--surface-2)" stroke="var(--ink-2)" stroke-width="1.5"/>`}
+  else if(pos==="flex"){knee=[178,50];ank=[204,ty-10];foot=[226,ty-9]}
+  else{tEnd=220;knee=[232,ty-11];ank=[322,ty-4];foot=[326,ty+14];extra=`<line x1="${tEnd}" y1="${ty}" x2="${tEnd}" y2="${ty+30}" stroke="var(--ink-2)" stroke-width="2"/><line x1="24" y1="${ty}" x2="24" y2="${ty+30}" stroke="var(--ink-2)" stroke-width="2"/>`}
+  const L=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  const ang=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])*R2D;
+  const dev=(a,b,col,n)=>{const m=L(a,b,.5);return `<g transform="translate(${m[0].toFixed(1)} ${m[1].toFixed(1)}) rotate(${ang(a,b).toFixed(1)})"><rect x="-24" y="-24" width="48" height="13" rx="4" fill="${col}"/><text x="0" y="-14" text-anchor="middle" font-family="var(--f-mono)" font-size="10" font-weight="600" fill="var(--on-accent)">${n}</text></g>`};
+  const mark=(pt,a,b,ch,up)=>{const d=ang(a,b)/R2D,k=up?-19:19,nx=-Math.sin(d),ny=Math.cos(d),x=pt[0]+nx*k,y=pt[1]+ny*k;
+    return `<circle cx="${pt[0].toFixed(1)}" cy="${pt[1].toFixed(1)}" r="3.6" fill="var(--crit)"/><text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-family="var(--f-mono)" font-size="12" font-weight="600" fill="var(--crit)">${ch}</text>`};
+  const head=pos==="prone"?`<circle cx="18" cy="${ty-14}" r="12" fill="var(--line)"/>`:`<circle cx="18" cy="${ty-14}" r="12" fill="var(--line)"/>`;
+  const seg=(a,b)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--line)" stroke-width="18" stroke-linecap="round"/>`;
+  return `<svg class="rom-fig" viewBox="${pos==="roll"?"0 66 360 86":pos==="flex"?"0 28 360 116":"0 84 360 82"}" role="img" aria-label="Lagerung und Messpunkte">
+    <line x1="8" y1="${ty}" x2="${tEnd}" y2="${ty}" stroke="var(--ink-2)" stroke-width="2"/>${extra}
+    ${head}<rect x="32" y="${ty-26}" width="92" height="26" rx="10" fill="var(--line)"/>
+    ${seg(hip,knee)}${seg(knee,ank)}<line x1="${ank[0]}" y1="${ank[1]}" x2="${foot[0]}" y2="${foot[1]}" stroke="var(--line)" stroke-width="12" stroke-linecap="round"/>
+    ${dev(hip,knee,"var(--thigh)","1")}${dev(knee,ank,"var(--shank)","2")}
+    ${mark(L(hip,knee,.06),hip,knee,"T")}${mark(L(hip,knee,.84),hip,knee,"E")}${mark(L(knee,ank,.2),knee,ank,"F")}${mark(L(knee,ank,.96),knee,ank,"M",pos==="roll")}
+  </svg>
+  <div class="rom-legend"><span><b>T</b> Trochanter major</span><span><b>E</b> Epicondylus lateralis femoris</span><span><b>F</b> Fibulaköpfchen</span><span><b>M</b> Malleolus lateralis</span></div>`;
+}
+const EA_STEPS=`<ol class="rom-ea">
+  <li>Große türkise Taste drücken, das Gerät ist im Messmodus.</li>
+  <li><b>1 Oberschenkel:</b> EasyAngle flach seitlich außen auf die Linie <b>T → E</b> legen, Taste drücken.</li>
+  <li><b>2 Unterschenkel:</b> ohne das Gerät zu verdrehen auf die Linie <b>F → M</b> legen, Taste drücken.</li>
+  <li>Den <b>großen Wert</b> eintragen. Die kleine Zahl daneben ist 180° minus Winkel.</li></ol>`;
+
+/* Ansicht */
+function renderRom(){
+  const el=$("#romView");if(!el)return;
+  if(R.pat!==curId)romReset();
+  const p=curPatient();
+  if(!p){el.innerHTML='<p class="note">Lege zuerst einen Patienten an.</p>';return}
+  el.innerHTML=R.phase==="step"?romStepHTML(p):R.phase==="sum"?romSumHTML(p):romStartHTML(p);
+  if(R.phase==="step"){const i=$("#romVal");if(i&&matchMedia("(pointer:fine)").matches)i.focus();romLive()}
+}
+function romStartHTML(p){
+  const tests=romTests(),n=tests.length*romSides().length,hs=healthySide();
+  let h=`<div class="steps"><p style="margin:0;font-size:14px;color:var(--ink-2)">Gemessen wird mit dem <b>Meloq EasyAngle</b>. Die App führt dich durch Lagerung, Messpunkte und Eingabe. Am Ende steht alles nach der <b>Neutral-Null-Methode</b> (Extension–0–Flexion).</p></div>`;
+  h+=`<div class="kgroup"><h3>Was wird gemessen?</h3>${ROM_ORDER.map(t=>`<label class="chk"><input type="checkbox" data-romtest="${t}" ${tests.includes(t)?"checked":""}><span><b>${ROM[t].name}</b> <span class="note">${ROM[t].pos==="prone"?"Bauchlage":"Rückenlage"}${ROM[t].pos==="roll"?", Rolle unter der Ferse":""}</span></span></label>`).join("")}
+    <div class="row"><span class="label">Seiten</span><div class="seg" id="romSideSeg" role="group" aria-label="Seiten">
+      <button type="button" data-v="beide" aria-pressed="${R.sides==="beide"}">Beide${hs?" (gesund zuerst)":""}</button>
+      <button type="button" data-v="links" aria-pressed="${R.sides==="links"}">Nur links</button>
+      <button type="button" data-v="rechts" aria-pressed="${R.sides==="rechts"}">Nur rechts</button></div></div>
+    <div class="row"><button class="btn primary" type="button" data-rom="start" ${n?"":"disabled"}>Geführte Messung starten</button><span class="note">${n} Messungen. Die Reihenfolge spart Lagewechsel.</span></div></div>`;
+  h+=romHistHTML(p);
+  h+=`<details><summary>So misst du mit dem EasyAngle</summary><div class="view" style="margin-top:10px">${EA_STEPS}
+    <p class="note" style="margin:0">Immer dieselbe Lagerung, dieselbe Reihenfolge (erst Oberschenkel, dann Unterschenkel) und möglichst derselbe Therapeut. Das Gerät speichert die letzten 5 Messungen, dort kannst du nachsehen, falls du dich vertippt hast. Änderungen unter etwa ${ROM_SDD}° liegen im Messfehler (Svensson 2019: ICC 0,99, kleinste sicher erkennbare Änderung 5,9°).</p></div></details>`;
+  return h;
+}
+function romHistHTML(p){
+  const ds=[...new Set(p.results.filter(r=>ROM[r.test]).map(r=>r.date))].sort().reverse().slice(0,8);
+  if(!ds.length)return `<p class="note">Noch keine Beweglichkeitsmessung für diesen Patienten.</p>`;
+  const cell=(d,s)=>{const o=[];
+    for(const [m,et,ft] of [["aktiv","streck_a","flex_aktiv"],["passiv","streck","flex_passiv"]]){const e=dayBest(p,et,s,d),f=dayBest(p,ft,s,d);if(e!=null||f!=null)o.push(`<div><span class="note">${m}</span> <b class="num">${nnm(e,f)}</b></div>`)}
+    const ph=dayBest(p,"prone",s,d);if(ph!=null)o.push(`<div><span class="note">Prone</span> <b class="num">${ph>0?"+"+fmt(ph):ph<0?"−"+fmt(-ph):"0"}°</b></div>`);
+    return o.join("")||"–"};
+  const inj=s=>p.injured===s?'<span class="inj">betroffen</span>':"";
+  return `<div class="kgroup"><h3>Verlauf (Neutral-Null-Methode)</h3><div class="tablewrap"><table class="rom-hist"><thead><tr><th>Datum</th><th>Links${inj("links")}</th><th>Rechts${inj("rechts")}</th></tr></thead><tbody>${ds.map(d=>`<tr><td class="num">${deDate(d).slice(0,6)+d.slice(2,4)}</td><td>${cell(d,"links")}</td><td>${cell(d,"rechts")}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note" style="margin:0">Extension–0–Flexion. Prone Hang: + Überstreckung, − Streckdefizit. Bestwert pro Tag.</p></div>`;
+}
+function romStepHTML(p){
+  const st=R.steps[R.i],m=ROM[st.t],k=romKey(st.t,st.s),v=R.vals[k],tag=sideTag(st.s),prev=romPrev(p,st.t,st.s);
+  const dir=R.dir[k]||(prev&&prev.value>0?"hyp":"def");R.dir[k]=dir;
+  const shown=v==null?"":String(Math.abs(v));
+  const posChange=R.i>0&&ROM[R.steps[R.i-1].t].pos!==m.pos;
+  let h=`<div class="rom-prog" aria-hidden="true"><i style="width:${(R.i/R.steps.length*100).toFixed(1)}%"></i></div>
+  <div class="rom-title"><h3>${m.name} · ${sideName(st.s)}${tag?` <span class="note">(${tag})</span>`:""}</h3><span class="note num">Schritt ${R.i+1} von ${R.steps.length}</span></div>`;
+  if(posChange)h+=`<p class="chip warn" style="align-self:flex-start;margin:0">Neue Lagerung</p>`;
+  h+=romFig(m.pos);
+  h+=`<div class="steps"><div class="step"><span class="n">A</span><p><b>Lagerung:</b> ${m.setup}</p></div><div class="step"><span class="n">B</span><div>${EA_STEPS}</div></div></div>`;
+  h+=`<div class="rom-entry">`;
+  if(m.kind==="ext")h+=`<div class="seg" id="romDirSeg" role="group" aria-label="Richtung"><button type="button" data-v="def" aria-pressed="${dir==="def"}">Streckdefizit</button><button type="button" data-v="hyp" aria-pressed="${dir==="hyp"}">Überstreckung</button></div>`;
+  h+=`<div class="rom-in"><input id="romVal" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="next" placeholder="0" value="${shown}" aria-label="${m.name} ${sideName(st.s)} in Grad"><span class="deg">°</span><span class="num" id="romNNM" style="font-size:18px"></span></div>
+    <div class="rom-prev" id="romPrevRow"></div>
+    ${m.tip?`<p class="note" style="margin:0">${m.tip}${m.kind==="ext"?" 0° heißt volle Streckung, die Richtung spielt dann keine Rolle.":""}</p>`:""}
+  </div>
+  <p class="msg" id="romMsg" hidden></p>
+  <div class="rom-bar"><button class="btn" type="button" data-rom="back">Zurück</button><div class="row"><button class="btn" type="button" data-rom="skip">Überspringen</button><button class="btn primary" type="button" data-rom="next">${R.i===R.steps.length-1?"Fertig":"Weiter"}</button></div></div>`;
+  return h;
+}
+/* Eingabe lesen: liefert Zahl (ext vorzeichenbehaftet, positiv = Überstreckung) oder null */
+function romRead(){
+  const st=R.steps[R.i],m=ROM[st.t],raw=($("#romVal").value||"").replace(",",".").trim();
+  if(raw==="")return null;const n=Math.round(parseFloat(raw));if(isNaN(n))return NaN;
+  if(m.kind==="flex")return n;
+  return R.dir[romKey(st.t,st.s)]==="hyp"?Math.abs(n):-Math.abs(n);
+}
+function romLive(){
+  const st=R.steps[R.i];if(!st||!$("#romVal"))return;const m=ROM[st.t],v=romRead(),p=curPatient(),prev=romPrev(p,st.t,st.s);
+  let t="";
+  if(v!=null&&!isNaN(v)){
+    if(m.kind==="ext")t=st.t==="prone"?extWord(v):`${nnmExt(v)}–…`;
+    else{const e=R.vals[romKey(st.t==="flex_aktiv"?"streck_a":"streck",st.s)];t=`${e==null?"?–0":nnmExt(e)}–${fmt(v)}`}
+  }
+  $("#romNNM").textContent=t?"→ "+t:"";
+  $("#romPrevRow").innerHTML=prev?`<span>Letztes Mal (${deDate(prev.date)}): <b class="num">${romFmt(st.t,prev.value)}</b></span>${v!=null&&!isNaN(v)?deltaChip(v-prev.value):""}`:`<span class="note">Noch kein früherer Wert für diese Seite.</span>`;
+}
+function romNext(){
+  const st=R.steps[R.i],m=ROM[st.t],k=romKey(st.t,st.s),v=romRead();
+  if(v==null){showMsg("#romMsg","Bitte einen Wert eintragen oder „Überspringen“ tippen.");return}
+  if(isNaN(v)){showMsg("#romMsg","Bitte nur eine Zahl eintragen.");return}
+  if(m.kind==="flex"&&(v<0||v>170)){showMsg("#romMsg","Flexion muss zwischen 0 und 170° liegen.");return}
+  if(m.kind==="ext"&&Math.abs(v)>60){showMsg("#romMsg","Mehr als 60° ist für die Streckung nicht plausibel. Bitte den großen Wert am EasyAngle prüfen.");return}
+  const odd=m.kind==="flex"?(v<20||v>155):(v<-30||v>15);
+  if(odd&&R.arm!==k+v){R.arm=k+v;showMsg("#romMsg",`${romFmt(st.t,v)} ist ungewöhnlich. Stimmt der Wert, tippe noch einmal auf „${R.i===R.steps.length-1?"Fertig":"Weiter"}“.`);return}
+  R.arm=null;R.vals[k]=v;romGo(1);
+}
+function romGo(d){
+  R.i+=d;
+  if(R.i<0){R.phase="start";R.i=0}else if(R.i>=R.steps.length){R.phase="sum";R.i=R.steps.length-1}
+  renderRom();$("#romView").scrollIntoView({block:"start",behavior:"smooth"});
+}
+function romSumHTML(p){
+  const sides=["links","rechts"],V=(t,s)=>R.vals[romKey(t,s)];
+  const has=t=>sides.some(s=>V(t,s)!=null);
+  const hs=healthySide(),inj=p.injured==="links"||p.injured==="rechts"?p.injured:null;
+  const cmpExt=t=>{const l=V(t,"links"),r=V(t,"rechts");if(l==null||r==null)return "";const d=inj?V(t,hs)-V(t,inj):Math.abs(l-r),cls=d<=2?"ok":d<=5?"warn":"crit";return `<span class="chip ${cls}">Δ ${fmt(Math.abs(d))}°</span>`};
+  const cmpFlex=t=>{const l=V(t,"links"),r=V(t,"rechts");if(!l||!r)return "";const lsi=inj?V(t,inj)/V(t,hs)*100:Math.min(l,r)/Math.max(l,r)*100,cls=lsi>=90&&lsi<=115?"ok":lsi>=85?"warn":"crit";return `<span class="chip ${cls}">LSI ${fmt(lsi)} %</span>`};
+  const inj_=s=>p.injured===s?'<span class="inj">betroffen</span>':"";
+  let rows="";
+  for(const [m,et,ft] of [["aktiv","streck_a","flex_aktiv"],["passiv","streck","flex_passiv"]]){
+    if(!has(et)&&!has(ft))continue;
+    rows+=`<tr><td>Ext./Flex. ${m}<div class="row" style="gap:4px;margin-top:4px">${cmpExt(et)}${cmpFlex(ft)}</div></td>${sides.map(s=>`<td class="num"><b>${V(et,s)==null&&V(ft,s)==null?"–":nnm(V(et,s),V(ft,s))}</b></td>`).join("")}</tr>`;
+  }
+  if(has("prone"))rows+=`<tr><td>Prone Hang<div class="row" style="gap:4px;margin-top:4px">${cmpExt("prone")}</div></td>${sides.map(s=>`<td class="num">${V("prone",s)==null?"–":extWord(V("prone",s))}</td>`).join("")}</tr>`;
+  if(has("streck")&&has("streck_a"))rows+=`<tr><td>Extension Lag (passiv − aktiv)</td>${sides.map(s=>{const a=V("streck_a",s),b=V("streck",s);if(a==null||b==null)return '<td class="num">–</td>';const lag=b-a;return `<td class="num">${lag>2?`<span class="chip warn">${fmt(lag)}°</span>`:fmt(Math.max(0,lag))+"°"}</td>`}).join("")}</tr>`;
+  const notes=[];
+  for(const s of sides){
+    if(V("flex_aktiv",s)!=null&&V("flex_passiv",s)!=null&&V("flex_passiv",s)<V("flex_aktiv",s)-2)notes.push(`${sideName(s)}: Flexion passiv ist kleiner als aktiv. Bitte prüfen.`);
+    if(V("streck",s)!=null&&V("streck_a",s)!=null&&V("streck_a",s)>V("streck",s)+2)notes.push(`${sideName(s)}: Extension aktiv ist besser als passiv. Bitte prüfen.`);
+  }
+  const list=R.steps.map((st,i)=>{const v=V(st.t,st.s),prev=romPrev(p,st.t,st.s);
+    return `<div class="h"><div><b>${ROM[st.t].name} · ${sideName(st.s)}</b><div class="note">${prev?`vorher ${romFmt(st.t,prev.value)} (${deDate(prev.date)})`:"kein früherer Wert"}</div></div><div class="row" style="gap:6px;justify-content:flex-end"><b class="num">${v==null?"übersprungen":romFmt(st.t,v)}</b>${v!=null&&prev?deltaChip(v-prev.value):""}${R.saved?"":`<button class="btn small" type="button" data-romedit="${i}">Ändern</button>`}</div></div>`}).join("");
+  const any=Object.keys(R.vals).length;
+  return `<div class="rom-title"><h3>Ergebnis vom ${deDate(today())}</h3>${R.saved?'<span class="chip ok">Gespeichert</span>':""}</div>
+    <div class="tablewrap"><table><thead><tr><th></th><th class="num">Links${inj_("links")}</th><th class="num">Rechts${inj_("rechts")}</th></tr></thead><tbody>${rows||'<tr><td colspan="3">Keine Werte eingetragen.</td></tr>'}</tbody></table></div>
+    ${notes.length?`<div class="banner">${notes.join("<br>")}</div>`:""}
+    <p class="note" style="margin:0">Neutral-Null-Methode, Extension–0–Flexion: <b>5–0–140</b> heißt 5° Überstreckung und 140° Flexion, <b>0–10–120</b> heißt 10° Streckdefizit. Extension: Δ bis 2° unauffällig, bis 5° gelb. Flexion: LSI ab 90 % im Ziel. Änderungen unter ${ROM_SDD}° liegen im Messfehler.</p>
+    <div class="kgroup"><h3>Einzelwerte und Verlauf</h3><div class="rom-list">${list}</div></div>
+    <p class="msg" id="romMsg" hidden></p>
+    <div class="rom-bar">${R.saved?`<button class="btn primary" type="button" data-rom="new">Neue Messung</button>`:`<button class="btn" type="button" data-rom="discard">Verwerfen</button><button class="btn primary" type="button" data-rom="save" ${any?"":"disabled"}>Alles speichern</button>`}</div>`;
+}
+function romSave(){
+  const p=curPatient();if(!p){flash("Bitte zuerst einen Patienten anlegen.");return}
+  const d=today();let n=0;
+  for(const st of R.steps){const v=R.vals[romKey(st.t,st.s)];if(v==null)continue;
+    const r={id:Math.random().toString(36).slice(2),date:d,test:st.t,side:st.s,dev:"EasyAngle"};
+    if(ROM[st.t].kind==="ext"){r.value=Math.max(0,-v);r.hyper=Math.max(0,v)}else r.value=v;
+    p.results.push(r);n++}
+  save();R.saved=true;renderResults();renderRom();flash(`${n} Werte gespeichert.`);
+}
+let romDiscardArm=0;
+$("#romView").addEventListener("click",e=>{
+  const ed=e.target.closest("[data-romedit]");if(ed){R.i=+ed.dataset.romedit;R.phase="step";renderRom();return}
+  const sb=e.target.closest("#romSideSeg button[data-v]");if(sb){R.sides=sb.dataset.v;renderRom();return}
+  const db=e.target.closest("#romDirSeg button[data-v]");
+  if(db){const st=R.steps[R.i];R.dir[romKey(st.t,st.s)]=db.dataset.v;$$("#romDirSeg button").forEach(b=>b.setAttribute("aria-pressed",b===db?"true":"false"));R.arm=null;romLive();return}
+  const b=e.target.closest("[data-rom]");if(!b)return;
+  const a=b.dataset.rom;
+  if(a==="start"){const sides=romSides(),order=ROM_ORDER.filter(t=>romTests().includes(t));R.steps=[];for(const t of order)for(const s of sides)R.steps.push({t,s});R.i=0;R.vals={};R.dir={};R.saved=false;R.phase="step";renderRom()}
+  else if(a==="next")romNext();
+  else if(a==="skip"){const st=R.steps[R.i];delete R.vals[romKey(st.t,st.s)];R.arm=null;romGo(1)}
+  else if(a==="back"){const v=romRead(),st=R.steps[R.i];if(v!=null&&!isNaN(v))R.vals[romKey(st.t,st.s)]=v;romGo(-1)}
+  else if(a==="save")romSave();
+  else if(a==="new"){romReset();renderRom()}
+  else if(a==="discard"){if(Date.now()-romDiscardArm>4000){romDiscardArm=Date.now();b.textContent="Wirklich verwerfen?";return}romDiscardArm=0;romReset();renderRom()}
+});
+$("#romView").addEventListener("change",e=>{const c=e.target.closest("[data-romtest]");if(!c)return;
+  const set=new Set(romTests());c.checked?set.add(c.dataset.romtest):set.delete(c.dataset.romtest);R.tests=ROM_ORDER.filter(t=>set.has(t));store.set("romTests",R.tests);renderRom()});
+$("#romView").addEventListener("input",e=>{if(e.target.id==="romVal"){R.arm=null;hideMsg("#romMsg");romLive()}});
+$("#romView").addEventListener("keydown",e=>{if(e.target.id==="romVal"&&e.key==="Enter"){e.preventDefault();romNext()}});
 
 /* ---------- Sprungtests: Vertical Jump, Side Hop ---------- */
 function detectJump(mags,rate,thr=0.45){
@@ -1915,20 +2031,7 @@ $("#rpPrint").addEventListener("click",()=>{
 
 /* ---------- Live-Schleife ---------- */
 function loop(){
-  const raw=kneeRaw();
-  if(raw!=null&&!S.sign&&Math.abs(raw)>15){S.sign=Math.sign(raw)}
-  const disp=raw==null?null:raw*(S.sign||1);
-  // Gewertet werden nur ruhig gehaltene Stellungen (Endstellungen), berechnet aus dem Beschleunigungssensor
-  const st=S.session?kneeStatic():null;
-  if(S.session&&st!=null){S.session.min=Math.min(S.session.min,st);S.session.max=Math.max(S.session.max,st)}
-  let mx=null,mn=null;
-  if(S.session&&isFinite(S.session.max)){const sg=S.sign||1;mx=sg>0?S.session.max:-S.session.min;mn=sg>0?S.session.min:-S.session.max}
   for(const sl of ["thigh","shank"]){const el=document.querySelector(`[data-incl="${sl}"]`),x=S[sl];if(el)el.textContent=x.incl==null?"":`Neigung ${fmt(x.incl)}°`}
-  if(!$("#angleView").hidden){
-    $("#liveAngle").innerHTML=(disp==null?"–":fmt(disp))+"<small>°</small>";
-    $("#statMax").textContent=mx==null?"–":fmt(mx)+"°";$("#statMin").textContent=mn==null?"–":nnmExt(Math.round(-mn));
-    drawDial(disp,mx);
-  }
   if(!$("#valgusView").hidden&&!S.rec){const v=valgusRaw();$("#vLive").textContent=v==null?"–":sg(v)+"°"}
   requestAnimationFrame(loop);
 }
@@ -1940,14 +2043,14 @@ if(inFrame){$("#printNote").hidden=false;$("#printBtn").disabled=true;$("#export
 $("#printBtn").addEventListener("click",()=>{
   const p=curPatient();if(!p)return;
   let rows="";for(const k in TESTS){const t=TESTS[k],e=evaluate(p,k),c=v=>v?`${valTxt(k,v.value)} (${deDate(v.date)})`:"–";rows+=`<tr><td>${t.label}</td><td>${c(e.L)}</td><td>${c(e.R)}</td><td>${e.txt}</td><td>${e.word}</td></tr>`;
-    if(k==="streck")for(const m of ["aktiv","passiv"]){const n=nnmRow(p,m);if(n)rows+=`<tr><td>Ext./Flex. ${m} (Neutral-Null-Methode)</td><td>${n.links}</td><td>${n.rechts}</td><td></td><td></td></tr>`}}
+    if(k==="prone")for(const m of ["aktiv","passiv"]){const n=nnmRow(p,m);if(n)rows+=`<tr><td>Ext./Flex. ${m} (Neutral-Null-Methode)</td><td>${n.links}</td><td>${n.rechts}</td><td></td><td></td></tr>`}}
   $("#report").innerHTML=`<p>${esc($("#practice").value)}</p><h1>Funktionstest Knie: ${esc(p.name)}</h1>
     <p>Betroffenes Bein: ${p.injured==="keine"?"keins (Prävention)":p.injured} · Bericht vom ${deDate(today())}</p>
     <table><thead><tr><th>Test</th><th>Links</th><th>Rechts</th><th>LSI / Δ</th><th>Bewertung</th></tr></thead><tbody>${rows}</tbody></table>
     ${(()=>{const r=ybRisk(p,{links:latestYB(p,"links"),rechts:latestYB(p,"rechts")});if(!r.items.length)return"";
       return `<h2 style="font-size:16px;margin-top:18px">Y-Balance Risiko · ${esc(r.sp.name)}</h2><table><tbody>${r.items.map(i=>`<tr><td>${i.t}</td><td>${i.v}</td><td>${i.w}</td></tr><tr><td colspan="3" style="font-size:11px">${i.src}</td></tr>`).join("")}</tbody></table>`})()}
     ${repRisk(valgusRisk(p),"Valgus")}${repRisk(kraftRisk(p,null),"Kraft")}
-    <p style="font-size:12px">LSI = betroffenes ÷ gesundes Bein × 100. Zielbereich in der Rehabilitation ab 90 %. Messung mit inertialen Bewegungssensoren, kein Medizinprodukt.</p>`;
+    <p style="font-size:12px">LSI = betroffenes ÷ gesundes Bein × 100. Zielbereich in der Rehabilitation ab 90 %. Beweglichkeit nach der Neutral-Null-Methode mit digitalem Goniometer (Meloq EasyAngle), Sprung- und Valgustests mit Bewegungssensoren. Die App ist kein Medizinprodukt.</p>`;
   window.print();
 });
 $("#exportBtn").addEventListener("click",()=>{
@@ -1965,7 +2068,7 @@ $("#importFile").addEventListener("change",async e=>{
 /* ---------- Start ---------- */
 $("#demoToggle").addEventListener("change",e=>setDemo(e.target.checked));
 $$(".sportsel").forEach(sel=>sel.innerHTML=SPORTS.map(x=>`<option value="${x.id}">${x.name}</option>`).join(""));
-buildDial();initBanner();renderSensors();renderPatients();setTab("flex");requestAnimationFrame(loop);
+initBanner();renderSensors();renderPatients();setTab("flex");requestAnimationFrame(loop);
 if(!btSupported||inFrame){$("#demoToggle").checked=true;setDemo(true)}
 </script>
 
