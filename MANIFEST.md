@@ -53,12 +53,16 @@ Stand: 20.11.2026 · Zusammengefasst aus allen Chats im Claude-Projekt „Knie S
 - Ein Beispielpatient („VKB rechts“) ist mit Demodaten vorhanden.
 - Im **Demo-Modus** liefern simulierte Sensoren Daten, sodass man alles ohne Hardware testen kann.
 
-**Beugung (aktiv / passiv)**
-- Live-Goniometer. Der Nullpunkt wird bei gestrecktem Bein gesetzt, gewertet wird der größte Winkel.
-
-**Streckdefizit**
-- Vor dem Anlegen erfolgt ein **Wandabgleich**: Beide Sensoren liegen flach an der Wand, dann wird der Nullpunkt gesetzt. So werden auch Überstreckungen sichtbar.
-- Gewertet wird der kleinste Winkel. Bewertung des Seitenunterschieds: bis 2° unauffällig, bis 5° gelb, darüber rot.
+**Flexion / Extension (ein Reiter, Neutral-Null-Methode)**
+- Angabe als Extension/Flexion: `5–0–140` heißt 5° Überstreckung und 140° Flexion. `0–10–120` heißt Streckdefizit von 10°, die Nullstellung wird nicht erreicht.
+- Eine Messung erfasst beides: Start, Knie maximal beugen, dann maximal strecken, Stopp. Gespeichert werden Flexion (aktiv oder passiv) und Extension zusammen.
+- **Nullpunkt, Variante 1 „Gesunde Seite gestreckt“** (Standard bei einseitiger Verletzung): Sensoren am gesunden Bein, Rückenlage, Bein entspannt gestreckt, nullen. Annahme: Das gesunde Knie erreicht 0°. Erst die gesunde, dann die betroffene Seite messen. Der Nullpunkt bleibt beim Umsetzen der Sensoren erhalten und gilt nur für diesen Patienten. Der Seitenvergleich hängt nicht von der Annahme ab, nur die absoluten Werte.
+- **Nullpunkt, Variante 2 „Abgleich Tisch/Liege/Wand“** (Prävention oder beidseitig): beide Sensoren hochkant auf Tisch oder Liege oder flach an die Wand, flache Seite und Ladebuchse gleich ausgerichtet. Die leichte Schräge der Gehäuse stört nicht.
+- Liegt ein Sensor beim Nullen flach, lehnt die App den Nullpunkt ab, weil der Winkel dann nicht bestimmbar ist.
+- Mit 4 Sensoren gleichzeitig zu messen bringt für die Referenz nichts: Jedes Sensorpaar hat einen eigenen Versatz und bräuchte einen eigenen Abgleich. Deshalb bleibt es bei 2 Sensoren, die umgesetzt werden.
+- Gespeichert wird weiter als Streckdefizit (`value`) und Überstreckung (`hyper`), zusätzlich die Art des Nullpunkts (`zero`).
+- Seitenvergleich Extension: gesundes minus betroffenes Bein, fehlende Überstreckung zählt mit. Bis 2° unauffällig, bis 5° gelb, darüber rot.
+- Ergebnisse und Bericht zeigen je Seite die Zeile „Ext./Flex.“ mit dem besten Wert vom letzten Messtag.
 
 **Vertical Jump**
 - Einbeinig, Hände in der Hüfte, Sensor am Unterschenkel, Aufnahme über 6 s.
