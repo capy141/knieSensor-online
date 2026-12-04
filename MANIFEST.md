@@ -82,7 +82,7 @@ Stand: 20.11.2026 · Zusammengefasst aus allen Chats im Claude-Projekt „Knie S
   - Fußball, Asymmetrie posteromedial ab 4 cm: 3,9-fach erhöhtes Risiko (Gonell 2015)
 - **Korrektur gegenüber der OPED-Webseite:** Die 4-cm-Grenze anterior stammt aus Smith 2015 bzw. Plisky 2006, nicht aus Gonell 2015. Gonell fand das Risiko posteromedial.
 - In der App steht dazu ein Hinweis: Der Test sagt Verletzungen nur begrenzt vorher (Meta-Analyse Plisky 2021). Für die meisten Sportarten gibt es keine eigenen validierten Grenzwerte.
-- Vorlage war topendsports.com, eine Seite, die in der Praxis genutzt wird. Die Werte wurden aber anhand der Originalliteratur geprüft.
+- Vorlage war topendsports.com. Die Werte wurden aber anhand der Originalliteratur geprüft.
 
 **Valgus (Testphase: Sensor und Kamera parallel)**
 - Test: **Single-Leg Triple Vertical Hop** nach Collings 2022. Hände in der Hüfte, drei einbeinige Sprünge direkt hintereinander, drei Durchgänge pro Bein.
