@@ -227,6 +227,10 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body
           </ol>
         </details>
         <button class="btn link" id="allDevBtn" type="button">Sensor taucht in der Liste nicht auf?</button>
+        <details><summary>Fehlersuche: Rohdaten aufzeichnen</summary>
+          <p class="note">Zeichnet 20 s lang alle Sensordaten auf und lädt sie als CSV herunter. Ablauf: Bein gestreckt ablegen, 3 s ruhig, langsam auf etwa 90° beugen, 3 s halten, wieder strecken. Die Datei kannst du zur Auswertung weitergeben, sie enthält keine Patientendaten.</p>
+          <button class="btn small" id="rawBtn" type="button">Aufzeichnung starten</button>
+        </details>
       </section>
 
       <section class="panel" aria-labelledby="patHead">
@@ -554,13 +558,14 @@ class WitSensor{
     const planar=Math.hypot(ax,ay),mag=Math.hypot(ax,ay,az);
     this.planar=this.planar*0.97+planar*0.03;this.mag=mag;
     // Neigung des Segments in der Sagittalebene (Sensor-Z zeigt seitlich nach außen)
-    const accIncl=-Math.atan2(ay,ax)*R2D;
+    const accIncl=-Math.atan2(ay,ax)*R2D;this.accIncl=accIncl;
     if(this.incl==null)this.incl=accIncl;
     else{
       this.incl+=wz*dt;
       const k=(Math.abs(mag-1)<0.15&&planar>0.5)?0.04:0.004;
       this.incl=wrap(this.incl+k*wrap(accIncl-this.incl));
     }
+    if(S.rawLog)S.rawLog.rows.push([Math.round(now-S.rawLog.start),this.slot,ax,ay,az,wx,wy,wz,accIncl,this.incl,this.rate].map(v=>typeof v==="number"?+v.toFixed(4):v).join(";"));
     // Frontalebene: Schwerkraftrichtung im Sensor (Gyro + Beschleunigung), Kippung der seitlichen Z-Achse
     if(!this.g){const n=mag||1;this.g=[ax/n,ay/n,az/n]}
     else{
@@ -577,7 +582,7 @@ class WitSensor{
 
 /* ---------- Zustand ---------- */
 const S={thigh:new WitSensor("thigh"),shank:new WitSensor("shank"),demo:false,tab:"flex",side:"links",mode:"aktiv",
-  offset:store.get("offset",0),zeroMethod:store.get("zeroMethod",null),zeroPat:store.get("zeroPat",null),zeroSide:store.get("zeroSide",null),zeroChoice:null,sign:0,
+  offset:store.get("offset",0),rawLog:null,zeroMethod:store.get("zeroMethod",null),zeroPat:store.get("zeroPat",null),zeroSide:store.get("zeroSide",null),zeroChoice:null,sign:0,
   session:null,pendingAngle:null,rec:null,lastJump:null,attempts:[]};
 const SLOT_LABEL={thigh:"Oberschenkel",shank:"Unterschenkel"};
 
@@ -723,7 +728,7 @@ function renderSensors(busyText,busySlot){
     if(busySlot===slot)meta=`<span>${busyText}</span>`;
     else if(s.connected){
       const lage=s.incl==null?'<span class="chip mute">wartet auf Daten</span>':(s.planar>0.6?'<span class="chip ok">Lage ok</span>':'<span class="chip warn">Flache Seite nach außen?</span>');
-      meta=`<span>${s.name}</span><span class="num" data-rate="${slot}">${fmt(s.rate)} Hz</span>${lage}`;
+      meta=`<span>${s.name}</span><span class="num" data-rate="${slot}">${fmt(s.rate)} Hz</span>${lage}<span class="num" data-incl="${slot}"></span>`;
     }else meta=s.device?`<span>${s.name} getrennt</span>`:"<span>Nicht verbunden</span>";
     row.innerHTML=`<span class="dot"></span><span class="name">${SLOT_LABEL[slot]}</span>
       <button class="btn small${s.connected?"":" primary"}" type="button" data-act="${s.connected?"off":"on"}" data-slot="${slot}" ${S.demo&&s.connected?"disabled":""}>${s.connected?"Trennen":(s.device?"Neu verbinden":"Verbinden")}</button>
@@ -732,6 +737,17 @@ function renderSensors(busyText,busySlot){
   }
 }
 $("#sensorList").addEventListener("click",e=>{const b=e.target.closest("button[data-slot]");if(!b)return;b.dataset.act==="on"?connect(b.dataset.slot):disconnect(b.dataset.slot)});
+$("#rawBtn").addEventListener("click",()=>{
+  const b=$("#rawBtn");if(S.rawLog)return;
+  if(!S.thigh.live&&!S.shank.live){flash("Kein Sensor liefert Daten.");return}
+  S.rawLog={start:performance.now(),rows:[]};b.disabled=true;let n=20;b.textContent=`Läuft … ${n} s`;
+  const iv=setInterval(()=>{n--;b.textContent=`Läuft … ${n} s`;if(n>0)return;clearInterval(iv);
+    const head="t_ms;sensor;ax_g;ay_g;az_g;wx_dps;wy_dps;wz_dps;acc_neigung;filter_neigung;rate_hz";
+    const meta=`# offset=${fmt(S.offset,2)};nullpunkt=${S.zeroMethod||"-"};demo=${S.demo}`;
+    const blob=new Blob([meta+"\n"+head+"\n"+S.rawLog.rows.join("\n")],{type:"text/csv"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`knie-rohdaten-${Date.now()}.csv`;a.click();
+    S.rawLog=null;b.disabled=false;b.textContent="Aufzeichnung starten"},1000);
+});
 $("#allDevBtn").addEventListener("click",()=>{const slot=!S.thigh.connected?"thigh":"shank";connect(slot,true)});
 $("#swapBtn").addEventListener("click",()=>{const t=S.thigh;S.thigh=S.shank;S.shank=t;S.thigh.slot="thigh";S.shank.slot="shank";S.sign=0;renderSensors()});
 setInterval(()=>renderSensors(),2000);
@@ -949,12 +965,14 @@ $("#runBtn").addEventListener("click",()=>{
   if(S.session){finishAngle();return}
   if(kneeRaw()==null){showMsg("#angleMsg","Kein Sensor liefert Daten. Erst verbinden oder den Demo-Modus einschalten.");return}
   if(!zeroValid()){showMsg("#angleMsg","Bitte zuerst den Nullpunkt setzen.");return}
+  if(!S.demo&&Math.abs(kneeRaw())>30){showMsg("#angleMsg",`Die App misst gerade ${fmt(Math.abs(kneeRaw()))}°, obwohl die Messung mit gestrecktem Bein beginnen soll. Bein strecken. Bleibt der Wert hoch, ist ein Sensor anders herum angelegt als beim Nullen (Ladebuchse oder flache Seite verdreht). Dann Sensoren gleich ausrichten und neu nullen.`);return}
   S.session={min:Infinity,max:-Infinity};$("#angleResult").hidden=true;renderSteps();
 });
 function finishAngle(){
   const s=S.session;S.session=null;renderSteps();
   if(!S.sign){showMsg("#angleMsg","Keine Beugung erkannt. Das Knie muss mindestens 15° gebeugt werden, damit die Bewegungsrichtung feststeht.");return}
   const max=Math.round(S.sign>0?s.max:-s.min),min=S.sign>0?s.min:-s.max,e=Math.round(-min);
+  if(max>165||e>25){showMsg("#angleMsg",`Unplausibles Ergebnis (${nnm(e,max)}), deshalb nicht übernommen. Bitte Sensoren prüfen: beide gleich ausgerichtet, fest angelegt, Nullpunkt neu setzen. Hilft das nicht, unter „Fehlersuche“ Rohdaten aufzeichnen.`);return}
   S.pendingAngle={flex:max,ext:e,mode:S.mode,zero:S.zeroMethod};
   $("#angleResLabel").textContent=`Ext./Flex. ${S.mode} ${S.side} (Neutral-Null-Methode)`;
   $("#angleResVal").textContent=`${nnm(e,max)} · ${extWord(e)}`;
@@ -1890,6 +1908,7 @@ function loop(){
   if(S.session&&raw!=null){S.session.min=Math.min(S.session.min,raw);S.session.max=Math.max(S.session.max,raw)}
   let mx=null,mn=null;
   if(S.session&&isFinite(S.session.max)){const sg=S.sign||1;mx=sg>0?S.session.max:-S.session.min;mn=sg>0?S.session.min:-S.session.max}
+  for(const sl of ["thigh","shank"]){const el=document.querySelector(`[data-incl="${sl}"]`),x=S[sl];if(el)el.textContent=x.incl==null?"":`Neigung ${fmt(x.incl)}°`}
   if(!$("#angleView").hidden){
     $("#liveAngle").innerHTML=(disp==null?"–":fmt(disp))+"<small>°</small>";
     $("#statMax").textContent=mx==null?"–":fmt(mx)+"°";$("#statMin").textContent=mn==null?"–":nnmExt(Math.round(-mn));
