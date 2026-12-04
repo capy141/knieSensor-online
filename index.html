@@ -257,8 +257,8 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body
 
     <section class="panel" aria-label="Tests">
       <div class="tabs" role="tablist">
-        <button role="tab" id="tab-flex" aria-selected="true" data-tab="flex">Beugung</button>
-        <button role="tab" id="tab-streck" aria-selected="false" data-tab="streck">Streckdefizit</button>
+        <button role="tab" id="tab-flex" aria-selected="true" data-tab="flex">Flexion</button>
+        <button role="tab" id="tab-streck" aria-selected="false" data-tab="streck">Extension</button>
         <button role="tab" id="tab-jump" aria-selected="false" data-tab="jump">Vertical Jump</button>
         <button role="tab" id="tab-hop" aria-selected="false" data-tab="hop">Side Hop</button>
         <button role="tab" id="tab-yb" aria-selected="false" data-tab="yb">Y-Balance</button>
@@ -277,7 +277,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body
         <span id="sideHint" class="note"></span>
       </div>
 
-      <!-- Winkel (Beugung + Streckdefizit) -->
+      <!-- Winkel (Flexion + Extension, Neutral-Null-Methode) -->
       <div id="angleView">
         <div class="gonio">
           <svg id="dial" viewBox="0 0 320 250" role="img" aria-label="Goniometer mit aktuellem Kniewinkel"></svg>
@@ -285,8 +285,8 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body
             <div><span class="label" id="liveLabel">Kniewinkel live</span>
               <div class="big" id="liveAngle">–<small>°</small></div></div>
             <div class="stats">
-              <div class="stat"><span class="label">Max. Beugung</span><div class="v" id="statMax">–</div></div>
-              <div class="stat"><span class="label">Min. (Streckung)</span><div class="v" id="statMin">–</div></div>
+              <div class="stat"><span class="label">Max. Flexion</span><div class="v" id="statMax">–</div></div>
+              <div class="stat"><span class="label">Extension (NNM)</span><div class="v" id="statMin">–</div></div>
             </div>
             <div class="row" id="zeroInfo"></div>
           </div>
@@ -309,6 +309,7 @@ td .sub{display:block;font-size:12px;color:var(--muted);font-family:var(--f-body
           <div><span class="label" id="angleResLabel"></span><div class="v" id="angleResVal"></div></div>
           <div class="row"><button class="btn primary" id="angleSave" type="button">Speichern</button><button class="btn" id="angleDiscard" type="button">Verwerfen</button></div>
         </div>
+        <p class="note" style="margin-top:10px">Angabe nach der <b>Neutral-Null-Methode</b> als Extension/Flexion: <b>5–0–140</b> heißt 5° Überstreckung, 0° wird durchlaufen, 140° Flexion. <b>0–10–120</b> heißt Streckdefizit von 10°, die Nullstellung wird nicht erreicht. Die Nullstellung ist das gestreckte Bein (Oberschenkel und Unterschenkel in einer Linie), deshalb vor dem Anlegen den Wandabgleich machen.</p>
       </div>
 
       <!-- Sprung -->
@@ -729,8 +730,8 @@ $("#swapBtn").addEventListener("click",()=>{const t=S.thigh;S.thigh=S.shank;S.sh
 setInterval(()=>renderSensors(),2000);
 
 /* ---------- Patienten & Ergebnisse ---------- */
-const TESTS={flex_aktiv:{label:"Beugung aktiv",unit:"°",kind:"lsi",best:"max"},flex_passiv:{label:"Beugung passiv",unit:"°",kind:"lsi",best:"max"},
-  streck:{label:"Streckdefizit",unit:"°",kind:"diff",best:"min"},jump:{label:"Vertical Jump",unit:"cm",kind:"lsi",best:"max",dec:1},
+const TESTS={flex_aktiv:{label:"Knie-Flexion aktiv",unit:"°",kind:"lsi",best:"max"},flex_passiv:{label:"Knie-Flexion passiv",unit:"°",kind:"lsi",best:"max"},
+  streck:{label:"Knie-Extension (Ext.–0)",unit:"°",kind:"diff",best:"max"},jump:{label:"Vertical Jump",unit:"cm",kind:"lsi",best:"max",dec:1},
   sidehop:{label:"Side Hop (30 s)",unit:"Sprünge",kind:"lsi",best:"max"},
   ybal:{label:"Y-Balance Composite",unit:"%",kind:"lsi",best:"max",dec:1},
   ybal_ant:{label:"Y-Balance anterior",unit:"cm",kind:"absdiff",best:"max",dec:1,limit:4},
@@ -779,9 +780,17 @@ function addResult(test,value,extra){
   p.results.push({id:Math.random().toString(36).slice(2),date:today(),test,side:S.side,value:Math.round(value*f)/f,...extra});
   save();renderResults();return true;
 }
+/* Neutral-Null-Methode: Extension vorzeichenbehaftet, positiv = Überstreckung, negativ = Streckdefizit.
+   Gespeichert bleibt beim Test "streck" value = Streckdefizit (≥ 0) und hyper = Überstreckung, wie bisher. */
+const extOf=r=>r.hyper>0?r.hyper:0-(r.value||0)+0;
+const nnmExt=e=>e==null||isNaN(e)?"?–0":(e=e+0)>=0?`${fmt(e)}–0`:`0–${fmt(-e)}`;
+const nnm=(e,f)=>(e==null?"?–0":nnmExt(e))+"–"+(f==null?"?":fmt(f));
+const extWord=e=>e>0?`Überstreckung ${fmt(e)}°`:e<0?`Streckdefizit ${fmt(-e)}°`:"volle Streckung";
+const valTxt=(test,v)=>test==="streck"?nnmExt(v):fmt(v,TESTS[test].dec||0)+U(TESTS[test]);
 function bestOf(p,test,side){
   const rs=p.results.filter(r=>r.test===test&&r.side===side);if(!rs.length)return null;
-  const last=rs.map(r=>r.date).sort().pop(),day=rs.filter(r=>r.date===last).map(r=>r.value);
+  const val=r=>test==="streck"?extOf(r):r.value;
+  const last=rs.map(r=>r.date).sort().pop(),day=rs.filter(r=>r.date===last).map(val);
   return {value:TESTS[test].best==="min"?Math.min(...day):Math.max(...day),date:last};
 }
 function evaluate(p,test){
@@ -796,16 +805,23 @@ function evaluate(p,test){
   if(t.kind==="absdiff"){const d=Math.abs(L.value-R.value),cls=d>t.limit?"crit":d>t.limit/2?"warn":"ok";
     return {L,R,txt:"Δ "+fmt(d,1)+" cm",cls,word:cls==="crit"?"Risiko erhöht":cls==="warn"?"beobachten":"seitengleich"}}
   if(t.kind==="diff"){
-    const inj=p.injured==="links"?L.value:p.injured==="rechts"?R.value:Math.max(L.value,R.value);
-    const hea=p.injured==="links"?R.value:p.injured==="rechts"?L.value:Math.min(L.value,R.value);
-    const d=inj-hea,cls=d<=2?"ok":d<=5?"warn":"crit";
-    return {L,R,txt:(d>0?"+":"")+fmt(d)+"°",cls,word:cls==="ok"?"seitengleich":"Differenz"};
+    // Extension nach NNM: Differenz = gesundes − betroffenes Bein (auch fehlende Überstreckung zählt)
+    const inj=p.injured==="links"?L.value:p.injured==="rechts"?R.value:Math.min(L.value,R.value);
+    const hea=p.injured==="links"?R.value:p.injured==="rechts"?L.value:Math.max(L.value,R.value);
+    const d=hea-inj,cls=d<=2?"ok":d<=5?"warn":"crit";
+    return {L,R,txt:"Δ "+fmt(Math.abs(d))+"°",cls,word:cls==="ok"?"seitengleich":"Extensionsdefizit"};
   }
   let lsi;
   if(p.injured==="keine")lsi=Math.min(L.value,R.value)/Math.max(L.value,R.value)*100;
   else{const inj=p.injured==="links"?L.value:R.value,hea=p.injured==="links"?R.value:L.value;lsi=hea?inj/hea*100:null}
   const cls=lsi==null?"mute":(lsi>=90&&lsi<=115)?"ok":lsi>=85?"warn":"crit";
   return {L,R,txt:fmt(lsi)+" %",cls,word:cls==="ok"?"Ziel erreicht":cls==="warn"?"knapp":"Defizit"};
+}
+function nnmRow(p,mode){
+  const o={};let any=false;
+  for(const sd of ["links","rechts"]){const e=bestOf(p,"streck",sd),f=bestOf(p,"flex_"+mode,sd);
+    if(e||f)any=true;o[sd]=e||f?nnm(e&&e.value,f&&f.value):"–"}
+  return any&&(bestOf(p,"flex_"+mode,"links")||bestOf(p,"flex_"+mode,"rechts"))?o:null;
 }
 function renderPatients(){
   const sel=$("#patSelect");sel.innerHTML=patients.map(p=>`<option value="${p.id}">${esc(p.name)}${p.demo?" (Beispiel)":""}</option>`).join("")||'<option value="">Noch kein Patient</option>';
@@ -842,8 +858,9 @@ function renderResults(){
   const inj=s=>p.injured===s?'<span class="inj">betroffen</span>':"";
   let html=`<thead><tr><th>Test</th><th class="num">Links${inj("links")}</th><th class="num">Rechts${inj("rechts")}</th><th class="num">${p.injured==="keine"?"Symmetrie":"LSI / Δ"}</th><th>Status</th></tr></thead><tbody>`;
   for(const k in TESTS){
-    const t=TESTS[k],e=evaluate(p,k),c=v=>v?`${fmt(v.value,t.dec||0)}${U(t)}<span class="sub">${deDate(v.date)}</span>`:"–";
+    const t=TESTS[k],e=evaluate(p,k),c=v=>v?`${valTxt(k,v.value)}<span class="sub">${deDate(v.date)}</span>`:"–";
     html+=`<tr><td>${t.label}</td><td class="num">${c(e.L)}</td><td class="num">${c(e.R)}</td><td class="num">${e.txt}</td><td><span class="chip ${e.cls}">${e.word}</span></td></tr>`;
+    if(k==="streck")for(const m of ["aktiv","passiv"]){const n=nnmRow(p,m);if(n)html+=`<tr><td>Ext./Flex. ${m} (Neutral-Null-Methode)</td><td class="num">${n.links}</td><td class="num">${n.rechts}</td><td class="num"></td><td></td></tr>`}
   }
   tb.innerHTML=html+"</tbody>";
   const rr=ybRisk(p,{links:latestYB(p,"links"),rechts:latestYB(p,"rechts")});
@@ -851,7 +868,7 @@ function renderResults(){
   $("#resValgus").innerHTML=genRiskHTML("Valgus Risiko","Single-Leg Triple Vertical Hop",valgusRisk(p),"Noch keine Valgus-Messung.",VALGUS_FOOT);
   $("#resKraft").innerHTML=genRiskHTML("Kraft Risiko","Hüfte und Oberschenkel",kraftRisk(p,null),"Noch keine Kraftmessung.","");
   const rs=[...p.results].sort((a,b)=>b.date.localeCompare(a.date));
-  hist.innerHTML=rs.length?rs.map(r=>`<div class="h"><span>${deDate(r.date)} · ${TESTS[r.test].label} · ${r.side==="links"?"Links":"Rechts"}</span><span class="num">${fmt(r.value,TESTS[r.test].dec||0)}${U(TESTS[r.test])}</span><button class="btn small danger" data-del="${r.id}" type="button">Löschen</button></div>`).join(""):'<p class="note">Noch keine Messungen.</p>';
+  hist.innerHTML=rs.length?rs.map(r=>`<div class="h"><span>${deDate(r.date)} · ${TESTS[r.test].label} · ${r.side==="links"?"Links":"Rechts"}</span><span class="num">${r.test==="streck"?nnmExt(extOf(r)):fmt(r.value,TESTS[r.test].dec||0)+U(TESTS[r.test])}</span><button class="btn small danger" data-del="${r.id}" type="button">Löschen</button></div>`).join(""):'<p class="note">Noch keine Messungen.</p>';
 }
 $("#hist").addEventListener("click",e=>{
   const b=e.target.closest("[data-del]");if(!b)return;
@@ -882,16 +899,16 @@ function kneeRaw(){
 function renderSteps(){
   const streck=S.tab==="streck",zm=S.zeroMethod;
   $("#step1Text").innerHTML=streck
-    ?"<b>Wandabgleich vor dem Anlegen:</b> Beide Sensoren gleich ausgerichtet flach an die Wand halten, ruhig halten und Nullpunkt setzen. Danach anlegen."
-    :"<b>Nullpunkt:</b> Bein ganz gestreckt ablegen, ruhig halten und Nullpunkt setzen. Wenn du vorher den Wandabgleich gemacht hast, kannst du ihn beibehalten.";
+    ?"<b>Wandabgleich vor dem Anlegen:</b> Beide Sensoren gleich ausgerichtet flach an die Wand halten, ruhig halten und Nullpunkt setzen. Das ist die Nullstellung nach der Neutral-Null-Methode. Danach anlegen."
+    :"<b>Nullstellung:</b> Am besten den Wandabgleich aus dem Reiter Extension beibehalten, dann zählt die Flexion ab der echten Nullstellung. Nur wenn das Knie ganz gerade wird, reicht es auch, das Bein gestreckt abzulegen und hier den Nullpunkt zu setzen.";
   $("#step2Text").innerHTML=streck
-    ?"Knie einmal leicht beugen (damit die Richtung erkannt wird), dann <b>maximal strecken</b>. Gewertet wird der kleinste Winkel."
-    :`Starten und das Knie ${S.mode==="aktiv"?"<b>aktiv</b> durch den Patienten":"<b>passiv</b> durch dich"} maximal beugen. Gewertet wird der größte Winkel.`;
+    ?"Knie einmal leicht beugen (damit die Richtung erkannt wird), dann <b>maximal strecken</b>. Gewertet wird die größte Extension: Überstreckung als 5–0, Streckdefizit als 0–5."
+    :`Starten und das Knie ${S.mode==="aktiv"?"<b>aktiv</b> durch den Patienten":"<b>passiv</b> durch dich"} maximal beugen (Flexion). Gewertet wird der größte Winkel.`;
   $("#step1").classList.toggle("done",streck?zm==="wand":!!zm);
-  $("#liveLabel").textContent=streck?"Streckung live":"Kniewinkel live";
+  $("#liveLabel").textContent=streck?"Extension live":"Kniewinkel live";
   const z=$("#zeroInfo");
   z.innerHTML=!zm?'<span class="chip warn">Nullpunkt fehlt</span>':`<span class="chip ${streck&&zm!=="wand"?"warn":"ok"}">Nullpunkt: ${zm==="wand"?"Wandabgleich":"Bein gestreckt"}</span>`+
-    (streck&&zm!=="wand"?'<span class="note">Für das Streckdefizit bitte Wandabgleich machen.</span>':"")+
+    (zm!=="wand"?`<span class="note">${streck?"Für die Extension bitte Wandabgleich machen.":"Nullpunkt am gestreckt abgelegten Bein: Bei Streckdefizit ist die Flexion damit zu klein."}</span>`:"")+
     (S.thigh.live&&S.shank.live?"":'<span class="chip mute">1-Sensor-Modus: Oberschenkel ruhig halten</span>');
   $("#runBtn").textContent=S.session?"Stoppen":"Messung starten";
 }
@@ -913,12 +930,15 @@ function finishAngle(){
   if(!S.sign){showMsg("#angleMsg","Keine Beugung erkannt. Das Knie muss mindestens 15° gebeugt werden, damit die Bewegungsrichtung feststeht.");return}
   const max=S.sign>0?s.max:-s.min,min=S.sign>0?s.min:-s.max;
   if(S.tab==="streck"){
-    S.pendingAngle={test:"streck",value:Math.max(0,min),hyper:min<0?-min:0};
-    $("#angleResLabel").textContent=`Streckdefizit ${S.side}`;
-    $("#angleResVal").textContent=min<0?`0° (Überstreckung ${fmt(-min)}°)`:`${fmt(min)}°`;
+    const e=Math.round(-min);
+    S.pendingAngle={test:"streck",value:Math.max(0,-e),hyper:Math.max(0,e)};
+    $("#angleResLabel").textContent=`Knie-Extension ${S.side} (Neutral-Null-Methode)`;
+    $("#angleResVal").textContent=`${nnmExt(e)} · ${extWord(e)}`;
   }else{
     S.pendingAngle={test:"flex_"+S.mode,value:max};
-    $("#angleResLabel").textContent=`Beugung ${S.mode} ${S.side}`;$("#angleResVal").textContent=`${fmt(max)}°`;
+    const p=curPatient(),e=p&&bestOf(p,"streck",S.side);
+    $("#angleResLabel").textContent=`Knie-Flexion ${S.mode} ${S.side}`;
+    $("#angleResVal").textContent=`${fmt(max)}°`+(e?` · Ext./Flex. ${nnm(e.value,Math.round(max))}`:"");
   }
   $("#angleResult").hidden=false;
 }
@@ -1590,8 +1610,8 @@ function evalCrit(p,c,gate,rel,earliest){
   const r=reha(p);
   if(c.k==="time")return {state:rel>=earliest?"ok":"no",th:`Zeit: frühestens ab ${deDate(earliest)}`,val:rel>=earliest?"erreicht":"noch nicht erreicht"};
   if(c.k==="man")return {state:r.checks[gate+"."+c.id]?"ok":"open",th:c.lay,manual:true,key:gate+"."+c.id};
-  if(c.k==="streck"){const e=evaluate(p,"streck");if(e.cls==="mute")return {state:"open",th:"Streckdefizit Seitendifferenz ≤ 2°",val:"noch nicht gemessen"};
-    return {state:e.cls==="ok"?"ok":"no",th:"Streckdefizit Seitendifferenz ≤ 2°",val:"Δ "+e.txt}}
+  if(c.k==="streck"){const e=evaluate(p,"streck");if(e.cls==="mute")return {state:"open",th:"Extension Seitendifferenz ≤ 2°",val:"noch nicht gemessen"};
+    return {state:e.cls==="ok"?"ok":"no",th:"Extension Seitendifferenz ≤ 2°",val:e.txt}}
   if(c.k==="lsi"){const l=lsiOf(p,c.test),th=`${TESTS[c.test].label}: LSI ≥ ${c.min} %`;if(!l)return {state:"open",th,val:"noch nicht beidseitig gemessen"};
     return {state:l.v>=c.min?"ok":"no",th,val:`LSI ${fmt(l.v)} % (${deDate(l.date)})`}}
   if(c.k==="valgus"){const v=latestOf(p,"valgus_v",p.injured),s=latestOf(p,"valgus_s",p.injured),x=v||s,th="Valgus betroffenes Bein ≤ 0° (Collings 2022)";
@@ -1853,7 +1873,7 @@ function loop(){
   if(S.session&&isFinite(S.session.max)){const sg=S.sign||1;mx=sg>0?S.session.max:-S.session.min;mn=sg>0?S.session.min:-S.session.max}
   if(!$("#angleView").hidden){
     $("#liveAngle").innerHTML=(disp==null?"–":fmt(disp))+"<small>°</small>";
-    $("#statMax").textContent=mx==null?"–":fmt(mx)+"°";$("#statMin").textContent=mn==null?"–":fmt(mn)+"°";
+    $("#statMax").textContent=mx==null?"–":fmt(mx)+"°";$("#statMin").textContent=mn==null?"–":nnmExt(Math.round(-mn));
     drawDial(disp,mx);
   }
   if(!$("#valgusView").hidden&&!S.rec){const v=valgusRaw();$("#vLive").textContent=v==null?"–":sg(v)+"°"}
@@ -1866,7 +1886,8 @@ $("#practice").addEventListener("input",e=>store.set("practice",e.target.value))
 if(inFrame){$("#printNote").hidden=false;$("#printBtn").disabled=true;$("#exportBtn").disabled=true}
 $("#printBtn").addEventListener("click",()=>{
   const p=curPatient();if(!p)return;
-  let rows="";for(const k in TESTS){const t=TESTS[k],e=evaluate(p,k),c=v=>v?`${fmt(v.value,t.dec||0)}${U(t)} (${deDate(v.date)})`:"–";rows+=`<tr><td>${t.label}</td><td>${c(e.L)}</td><td>${c(e.R)}</td><td>${e.txt}</td><td>${e.word}</td></tr>`}
+  let rows="";for(const k in TESTS){const t=TESTS[k],e=evaluate(p,k),c=v=>v?`${valTxt(k,v.value)} (${deDate(v.date)})`:"–";rows+=`<tr><td>${t.label}</td><td>${c(e.L)}</td><td>${c(e.R)}</td><td>${e.txt}</td><td>${e.word}</td></tr>`;
+    if(k==="streck")for(const m of ["aktiv","passiv"]){const n=nnmRow(p,m);if(n)rows+=`<tr><td>Ext./Flex. ${m} (Neutral-Null-Methode)</td><td>${n.links}</td><td>${n.rechts}</td><td></td><td></td></tr>`}}
   $("#report").innerHTML=`<p>${esc($("#practice").value)}</p><h1>Funktionstest Knie: ${esc(p.name)}</h1>
     <p>Betroffenes Bein: ${p.injured==="keine"?"keins (Prävention)":p.injured} · Bericht vom ${deDate(today())}</p>
     <table><thead><tr><th>Test</th><th>Links</th><th>Rechts</th><th>LSI / Δ</th><th>Bewertung</th></tr></thead><tbody>${rows}</tbody></table>
