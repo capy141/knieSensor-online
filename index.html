@@ -535,7 +535,9 @@ function encode61(ax,ay,az,wx,wy,wz,roll,pitch,yaw){
 }
 class WitSensor{
   constructor(slot){this.slot=slot;this.device=null;this.write=null;this.name="";this.connected=false;this.onSample=null;this.reset()}
-  reset(){this.buf=[];this.incl=null;this.times=[];this.rate=100;this.planar=1;this.mag=1;this.last=0;this.g=null;this.front=0}
+  reset(){this.buf=[];this.incl=null;this.times=[];this.rate=100;this.planar=1;this.mag=1;this.last=0;this.g=null;this.front=0;this.accIncl=null;this.accS=null;this.stillN=0}
+  // Ruhe: kaum Drehung und nur Schwerkraft, mindestens 0,3 s lang. Dann ist die Neigung aus dem Beschleunigungssensor exakt, ohne Gyro-Fehler.
+  get still(){return this.stillN>=Math.max(4,this.rate*0.3)}
   get live(){return this.connected&&this.incl!=null&&performance.now()-this.last<1500}
   feed(bytes){
     for(const b of bytes)this.buf.push(b);
@@ -559,6 +561,8 @@ class WitSensor{
     this.planar=this.planar*0.97+planar*0.03;this.mag=mag;
     // Neigung des Segments in der Sagittalebene (Sensor-Z zeigt seitlich nach außen)
     const accIncl=-Math.atan2(ay,ax)*R2D;this.accIncl=accIncl;
+    this.stillN=(Math.abs(mag-1)<0.06&&Math.hypot(wx,wy,wz)<12)?this.stillN+1:0;
+    this.accS=this.stillN>1&&this.accS!=null?wrap(this.accS+0.1*wrap(accIncl-this.accS)):accIncl;
     if(this.incl==null)this.incl=accIncl;
     else{
       this.incl+=wz*dt;
@@ -686,7 +690,9 @@ let demoTimer=null,demoT=0,demoLast=0,demoPrev={thigh:null,shank:null},demoTf=0.
 function demoKnee(t){
   const injured=curPatient()&&curPatient().injured===S.side;
   const top=injured?108:131,low=injured?6:-3;
-  return low+(top-low)*(0.5-0.5*Math.cos(2*Math.PI*t/6));
+  // 6-s-Zyklus mit Haltephasen in Streckung und Beugung, wie bei einer echten Messung
+  const ph=t%6,u=ph<1?0:ph<3?(ph-1)/2:ph<4?1:1-(ph-4)/2;
+  return low+(top-low)*(0.5-0.5*Math.cos(Math.PI*u));
 }
 function demoJumpMag(t){
   if(t<1.2)return 1;if(t<1.45)return 1.9;if(t<1.45+demoTf)return 0.07;if(t<1.55+demoTf)return 3.1;return 1;
@@ -933,7 +939,7 @@ function renderSteps(){
     ?`<b>Nullpunkt an der gesunden Seite (${hs}):</b> Sensoren am gesunden Bein anlegen, Patient in Rückenlage, Bein entspannt gestreckt ablegen, ruhig halten und Nullpunkt setzen. Annahme: Das gesunde Knie erreicht 0°. Danach erst die gesunde, dann die betroffene Seite messen. Der Nullpunkt bleibt beim Umsetzen der Sensoren erhalten.`
     :"<b>Abgleich vor dem Anlegen:</b> Beide Sensoren hochkant auf Tisch oder Liege stellen oder flach an die Wand halten. Flache Seite und Ladebuchse zeigen bei beiden in dieselbe Richtung, Klettbänder locker. Ruhig halten und Nullpunkt setzen.";
   const zm=zeroValid()?S.zeroMethod:null,next=hs&&S.zeroMethod==="gesund"&&zm&&S.side!==hs&&!measuredToday(hs);
-  $("#step2Text").innerHTML=`Messung starten. Das Knie ${S.mode==="aktiv"?"<b>aktiv</b> durch den Patienten":"<b>passiv</b> durch dich"} zuerst <b>maximal beugen</b>, dann <b>maximal strecken</b>, dann stoppen. Gespeichert werden Flexion und Extension zusammen.`+
+  $("#step2Text").innerHTML=`Messung starten. Das Knie ${S.mode==="aktiv"?"<b>aktiv</b> durch den Patienten":"<b>passiv</b> durch dich"} zuerst <b>maximal beugen</b>, dann <b>maximal strecken</b>, beide Endstellungen etwa 1 Sekunde ruhig halten, dann stoppen. Gespeichert werden Flexion und Extension zusammen.`+
     (next?` <span class="chip warn">Zuerst die gesunde Seite (${hs}) messen</span>`:"");
   $("#step1").classList.toggle("done",!!zm);
   $("#liveLabel").textContent="Kniewinkel live";
@@ -956,7 +962,8 @@ $("#zeroBtn").addEventListener("click",()=>{
     if(S.side!==hs){showMsg("#angleMsg",`Für diesen Nullpunkt oben das gesunde Bein (${hs}) wählen und die Sensoren dort anlegen.`);return}
   }
   // Demo-Sensoren haben keinen Versatz, das Demo-Knie bewegt sich aber ständig: deshalb dort 0 statt der aktuellen Stellung
-  S.offset=S.demo?0:wrap((th.live?th.incl:0)-(sh.live?sh.incl:0));S.zeroMethod=S.zeroChoice;S.zeroPat=curId;S.zeroSide=S.side;S.sign=0;
+  if(!S.demo&&[th,sh].some(s=>s.live&&!s.still)){showMsg("#angleMsg","Sensoren bewegen sich noch. Ruhig halten und noch einmal Nullpunkt setzen.");return}
+  S.offset=S.demo?0:wrap((th.live?th.accS:0)-(sh.live?sh.accS:0));S.zeroMethod=S.zeroChoice;S.zeroPat=curId;S.zeroSide=S.side;S.sign=0;
   store.set("offset",S.offset);store.set("zeroMethod",S.zeroMethod);store.set("zeroPat",S.zeroPat);store.set("zeroSide",S.zeroSide);
   hideMsg("#angleMsg");renderSteps();flash(`Nullpunkt gesetzt (${ZERO_NAME[S.zeroMethod]}).`);
 });
@@ -968,8 +975,14 @@ $("#runBtn").addEventListener("click",()=>{
   if(!S.demo&&Math.abs(kneeRaw())>30){showMsg("#angleMsg",`Die App misst gerade ${fmt(Math.abs(kneeRaw()))}°, obwohl die Messung mit gestrecktem Bein beginnen soll. Bein strecken. Bleibt der Wert hoch, ist ein Sensor anders herum angelegt als beim Nullen (Ladebuchse oder flache Seite verdreht). Dann Sensoren gleich ausrichten und neu nullen.`);return}
   S.session={min:Infinity,max:-Infinity};$("#angleResult").hidden=true;renderSteps();
 });
+function kneeStatic(){
+  const th=S.thigh,sh=S.shank;if(!th.live&&!sh.live)return null;
+  if((th.live&&!th.still)||(sh.live&&!sh.still))return null;
+  return wrap((th.live?th.accS:0)-(sh.live?sh.accS:0)-S.offset);
+}
 function finishAngle(){
   const s=S.session;S.session=null;renderSteps();
+  if(!isFinite(s.max)){showMsg("#angleMsg","Keine ruhige Endstellung erkannt. Die maximale Beugung und die maximale Streckung jeweils etwa 1 Sekunde ruhig halten.");return}
   if(!S.sign){showMsg("#angleMsg","Keine Beugung erkannt. Das Knie muss mindestens 15° gebeugt werden, damit die Bewegungsrichtung feststeht.");return}
   const max=Math.round(S.sign>0?s.max:-s.min),min=S.sign>0?s.min:-s.max,e=Math.round(-min);
   if(max>165||e>25){showMsg("#angleMsg",`Unplausibles Ergebnis (${nnm(e,max)}), deshalb nicht übernommen. Bitte Sensoren prüfen: beide gleich ausgerichtet, fest angelegt, Nullpunkt neu setzen. Hilft das nicht, unter „Fehlersuche“ Rohdaten aufzeichnen.`);return}
@@ -1905,7 +1918,9 @@ function loop(){
   const raw=kneeRaw();
   if(raw!=null&&!S.sign&&Math.abs(raw)>15){S.sign=Math.sign(raw)}
   const disp=raw==null?null:raw*(S.sign||1);
-  if(S.session&&raw!=null){S.session.min=Math.min(S.session.min,raw);S.session.max=Math.max(S.session.max,raw)}
+  // Gewertet werden nur ruhig gehaltene Stellungen (Endstellungen), berechnet aus dem Beschleunigungssensor
+  const st=S.session?kneeStatic():null;
+  if(S.session&&st!=null){S.session.min=Math.min(S.session.min,st);S.session.max=Math.max(S.session.max,st)}
   let mx=null,mn=null;
   if(S.session&&isFinite(S.session.max)){const sg=S.sign||1;mx=sg>0?S.session.max:-S.session.min;mn=sg>0?S.session.min:-S.session.max}
   for(const sl of ["thigh","shank"]){const el=document.querySelector(`[data-incl="${sl}"]`),x=S[sl];if(el)el.textContent=x.incl==null?"":`Neigung ${fmt(x.incl)}°`}
